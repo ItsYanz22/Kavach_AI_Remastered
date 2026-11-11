@@ -1,38 +1,40 @@
 services:
   - type: web
     name: kavach-ai-backend
-    # Native Python runtime — no Docker needed on Render
-    env: python
-    # Render clones the full repo; leave rootDir unset so cwd = repo root
+    # Native Python runtime on Render (cwd = repo root)
+    runtime: python
     buildCommand: pip install -r backend/requirements.txt
-    startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT
-    # Python version
-    pythonVersion: "3.11.9"
-    # Auto-deploy on every push to main
+    startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT --proxy-headers
+    healthCheckPath: /health
     autoDeploy: true
     envVars:
-      # Render injects PORT automatically; do not hardcode it
+      # Pin Python 3.11 for Render compatibility (e.g. psycopg2-binary wheels)
+      - key: PYTHON_VERSION
+        value: "3.11.9"
       - key: ENVIRONMENT
         value: production
       - key: DEBUG_MODE
         value: "false"
       - key: LOG_LEVEL
         value: INFO
-      # Set these in the Render dashboard (marked sync: false so they are never
-      # committed to the repo):
+      # Set secret values in the Render dashboard (sync: false)
       - key: GROQ_API_KEY
+        sync: false
+      # Optional comma-separated fallback Groq keys for rotation
+      - key: GROQ_API_KEYS
+        sync: false
+      # Optional explicit Groq model override (auto-detected if omitted)
+      - key: GROQ_MODEL
         sync: false
       - key: JWT_SECRET_KEY
         sync: false
-      # SQLite persists on Render's ephemeral disk — acceptable for prototypes.
-      # Switch to a managed Postgres/PlanetScale URL for production persistence.
+      # SQLite works on ephemeral disk for demos; use Render PostgreSQL for persistence
       - key: DATABASE_URL
         value: "sqlite:///./kavach.db"
-      # Optional: MongoDB for session history. Leave blank to disable.
+      # Optional: MongoDB URI for session history
       - key: MONGODB_URI
         sync: false
-      # Comma-separated list of allowed frontend origins.
-      # Add your Vercel / Render frontend URL here, e.g.:
-      #   https://kavach-ai.vercel.app,https://kavach-ai-frontend.onrender.com
+      # Comma-separated custom frontend origins (e.g. custom Vercel domain)
+      # Note: *.vercel.app origins are also matched automatically by backend CORS regex
       - key: CORS_ORIGINS
         sync: false

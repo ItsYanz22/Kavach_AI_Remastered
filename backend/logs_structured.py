@@ -9,11 +9,11 @@ import json
 from datetime import datetime
 from typing import Any, Optional, Dict
 
-# Structured logger for JSON output (Cloud Run compatible)
+# Structured logger for JSON output (Render / Production compatible)
 
 
 class StructuredFormatter(logging.Formatter):
-    """Format logs as JSON for Cloud Run."""
+    """Format logs as JSON for production log aggregation."""
     
     def format(self, record: logging.LogRecord) -> str:
         log_obj = {

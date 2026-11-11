@@ -4,7 +4,7 @@ services:
   backend:
     build:
       context: .
-      dockerfile: Dockerfile
+      dockerfile: Dockerfile.dev
       target: backend
     container_name: kavach-backend
     ports:
@@ -25,7 +25,7 @@ services:
   frontend:
     build:
       context: .
-      dockerfile: Dockerfile
+      dockerfile: Dockerfile.dev
       target: frontend
     container_name: kavach-frontend
     ports:
@@ -40,7 +40,6 @@ services:
       - kavach-network
     environment:
       # Inside Docker, the backend service is accessible at: http://backend:8000
-      # This is the Docker DNS name for the backend container
       - VITE_BACKEND_URL=http://backend:8000
       # Tell Vite to listen on all interfaces so it's accessible from host machine
       - VITE_HOST=0.0.0.0

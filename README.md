@@ -2,16 +2,13 @@
 
 Kavach AI is an interactive multi-agent cyber safety simulator designed to help users experience and understand real-world cyber scams before they happen in reality.
 
-Built during the **Google Cloud Gen AI Academy APAC 2026 Edition**, Kavach AI focuses on transforming cybersecurity awareness from passive learning into active decision-making.
+Kavach AI transforms cybersecurity awareness from passive learning into active decision-making.
 
 ---
 
-## 🌐 Live Deployment
+## 📦 Repository
 
-🚀 Live App:
-https://kavach-ai-131822542029.us-central1.run.app/
-
-📦 GitHub Repository:
+📦 GitHub Repository:  
 https://github.com/ItsYanz22/Kavach-AI
 
 ---
@@ -28,8 +25,7 @@ Modern cybercrime has evolved rapidly:
 * Investment scams
 * Social engineering attacks
 
-Most users are aware these scams exist.
-
+Most users are aware these scams exist.  
 But awareness alone is not enough.
 
 The real challenge is:
@@ -42,7 +38,7 @@ Kavach AI addresses this gap through realistic, interactive cyber attack simulat
 
 # 💡 What Kavach AI Does
 
-Kavach AI simulates real-world scam conversations inside an immersive “War Room” environment where users interact with dynamic scam scenarios.
+Kavach AI simulates real-world scam conversations inside an immersive "War Room" environment where users interact with dynamic scam scenarios.
 
 Instead of static tutorials, users:
 
@@ -72,17 +68,16 @@ The system recreates:
 
 Kavach AI uses a workflow-driven agentic system:
 
-* **Infiltrator Agent** → Generates scam scenarios
+* **Infiltrator Agent** → Generates dynamic 25-category scam scenarios and contextual continuations
 * **Forensic Agent** → Analyzes threats and explains red flags
 * **Mentor Agent** → Guides users with safe responses
-* **Coordinator Agent** → Orchestrates the simulation flow
 
 ---
 
 ## 🎭 Realistic War Room Simulator
 
 * WhatsApp-style scam conversations
-* Dynamic escalation
+* Dynamic escalation and coherent multi-turn responses
 * Emotional manipulation tactics
 * Realistic Indian cyber fraud patterns
 * Decision-based interactions
@@ -110,20 +105,15 @@ The War Room supports:
 * Block Sender
 * Report Scam
 * Analyse Message
-* Dangerous actions (OTP sharing, payment simulation)
-
-Each action changes the scenario dynamically.
+* Contextual dangerous actions (OTP sharing, payment simulation)
 
 ---
 
-## ☁️ Cloud-Native Deployment
+## ☁️ Split Cloud Architecture (Vercel + Render)
 
-* Dockerized architecture
-* Google Cloud Run deployment
-* FastAPI backend
-* React + Vite frontend
-* WebSocket real-time communication
-* Production-ready infrastructure
+* **Frontend**: React + Vite + TypeScript deployed on **Vercel** (`frontend/vercel.json` / `vercel.json`)
+* **Backend**: FastAPI + Python 3.11 + WebSockets deployed natively on **Render** (`render.yaml`)
+* **Real-Time**: Direct `wss://` WebSocket connection from Vercel frontend to Render backend
 
 ---
 
@@ -134,42 +124,29 @@ Each action changes the scenario dynamically.
 | **Frontend** | React 18 • TypeScript • Vite • TailwindCSS • Framer Motion • Shadcn UI |
 | **Backend** | FastAPI • Python 3.11 • Uvicorn • WebSockets • SQLAlchemy ORM |
 | **Database** | SQLite (Local) • PostgreSQL (Production) |
-| **AI/LLM** | Groq API • Mixtral-8x7b-32768 • Llama-3.3-70b-versatile • Multi-Agent Orchestration |
-| **Real-time** | WebSocket Protocol • JSON-based Message Streaming |
+| **AI/LLM** | Groq API • Dynamic Model Discovery • Multi-Agent Orchestration |
+| **Real-time** | WebSocket Protocol (`wss://`) • JSON Message Streaming |
 | **Authentication** | JWT • Bearer Token • Bcrypt |
-| **Cloud** | Google Cloud Run • Cloud Build • Secret Manager • Artifact Registry |
-| **DevOps** | Docker • Multi-stage Build • Cloud-native Deployment |
-| **Monitoring** | Structured JSON Logging • Health Checks • Performance Metrics |
-
-### Featured Components
-- **Multi-Agent System**: Infiltrator, Forensic, Mentor agents with workflow coordination
-- **Achievement System**: Badge tracking with 8+ milestone types
-- **Dynamic Scenario Generation**: AI-powered scam simulation with psychological depth
-- **Real-time War Room**: Interactive WebSocket-based scam simulation
+| **Hosting** | Vercel (Frontend SPA) • Render (FastAPI & WebSocket Backend) |
+| **Monitoring** | Structured JSON Logging • `/health` & `/ready` Probes |
 
 ---
 
 # 🧩 Architecture Overview
 
 ```text
-User Input
-   ↓
-Detection Agent
-   ↓
-Forensic Analysis
-   ↓
-Action Recommendation
-   ↓
-War Room Simulation
-   ↓
-Learning & Feedback Loop
+Vercel (React + Vite SPA)
+   ├── HTTP REST (/api/*) ─────────┐
+   └── WebSocket (wss://.../ws/*) ─┼──► Render (FastAPI + Uvicorn Backend)
+                                         ├── Infiltrator Agent (Groq LLM)
+                                         ├── Forensic Agent (Groq LLM)
+                                         ├── Mentor Agent (Groq LLM)
+                                         └── SQLite / PostgreSQL
 ```
 
 ---
 
-# 🚀 Deployment
-
-## Local Setup
+# 🚀 Local Development Setup
 
 ### 1. Clone Repository
 
@@ -181,8 +158,24 @@ cd Kavach-AI
 ### 2. Setup Backend
 
 ```bash
-cd backend
-pip install -r requirements.txt
+python -m venv venv
+# Windows: venv\Scripts\activate | Linux/Mac: source venv/bin/activate
+pip install -r backend/requirements.txt
+```
+
+Create `backend/.env`:
+
+```env
+GROQ_API_KEY=your_groq_api_key
+JWT_SECRET_KEY=your_32_char_random_secret
+ENVIRONMENT=local
+DATABASE_URL=sqlite:///./kavach.db
+```
+
+Run Backend (from project root):
+
+```bash
+python -m uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
 ### 3. Setup Frontend
@@ -190,104 +183,47 @@ pip install -r requirements.txt
 ```bash
 cd frontend
 npm install
-```
-
-### 4. Configure Environment Variables
-
-Create `.env` inside backend:
-
-```env
-GROQ_API_KEY=your_key
-ENVIRONMENT=development
-```
-
-### 5. Run Backend
-
-```bash
-# From project root
-python -m uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000
-```
-
-### 6. Run Frontend
-
-```bash
-# From frontend directory
 npm run dev
 ```
 
 ---
 
-# 🐳 Docker Deployment
+# ☁️ Production Deployment (Vercel + Render)
 
-```bash
-docker build -f Dockerfile.production -t kavach-ai .
-docker run -p 8080:8080 kavach-ai
-```
+### 1. Deploy Backend to Render
 
----
+1. Connect the repository to [Render](https://render.com) (using `render.yaml` Blueprint or Web Service).
+2. Configuration (pre-defined in `render.yaml`):
+   * **Runtime**: Python (`PYTHON_VERSION=3.11.9`)
+   * **Build Command**: `pip install -r backend/requirements.txt`
+   * **Start Command**: `uvicorn backend.main:app --host 0.0.0.0 --port $PORT --proxy-headers`
+   * **Health Check Path**: `/health`
+3. Set secrets in Render Dashboard → **Environment**:
+   * `GROQ_API_KEY` (and optional `GROQ_API_KEYS`, `GROQ_MODEL`)
+   * `JWT_SECRET_KEY` (strong random secret)
+   * `CORS_ORIGINS` (optional custom domain; `*.vercel.app` is permitted automatically)
 
-# ☁️ Google Cloud Run Deployment
+### 2. Deploy Frontend to Vercel
 
-```bash
-gcloud builds submit --tag gcr.io/PROJECT_ID/kavach-ai
+1. Import the repository into [Vercel](https://vercel.com).
+2. Set **Root Directory** to `frontend` (also supported from repo root via root `vercel.json`).
+3. Add Environment Variable in Vercel Project Settings:
+   * `VITE_BACKEND_URL=https://your-render-service.onrender.com` (no trailing slash)
+4. Deploy! All SPA routes rewrite cleanly to `/index.html` and War Room connects over `wss://` directly to Render.
 
-gcloud run deploy kavach-ai \
-  --image gcr.io/PROJECT_ID/kavach-ai \
-  --platform managed \
-  --region us-central1 \
-  --allow-unauthenticated
-```
-
----
-
-# 🧠 Key Learnings
-
-* Multi-agent systems require robust orchestration
-* Realistic cyber simulations demand psychological depth
-* Deployment challenges are often harder than development
-* WebSocket state management is critical in real-time systems
-* Production-grade AI systems need strong error recovery
+See [`DEPLOYMENT_GUIDE.md`](./DEPLOYMENT_GUIDE.md) for detailed instructions and troubleshooting.
 
 ---
 
 # 👥 Team
 
-🎨 Frontend — Simran Das
-⚙️ Backend — Twisha Salver
-🤖 Agentic AI — Priyanshu Sahoo
-☁️ Deployment & Cloud — Bhargavi Sadanand
-
----
-
-# 🌍 Vision
-
-Kavach AI aims to make cybersecurity education:
-
-* interactive
-* immersive
-* practical
-* accessible
-
-Because in cybersecurity:
-
-> knowing about scams is not enough —
-> users must learn how to react under pressure.
+🎨 Frontend — Simran Das  
+⚙️ Backend — Twisha Salver  
+🤖 Agentic AI — Priyanshu Sahoo  
+☁️ Deployment & Cloud — Bhargavi Sadanand  
 
 ---
 
 # 📜 License
 
 MIT License
-
----
-
-# ⭐ Support
-
-If you found this project interesting:
-
-* star the repository
-* share feedback
-* contribute improvements
-* help spread cyber awareness
-
-Together, we can make the internet safer.

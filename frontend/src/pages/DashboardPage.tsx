@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { Shield, AlertTriangle, Eye, CheckCircle, RefreshCw, User as UserIcon } from "lucide-react";
 import CircularProgress from "@/components/CircularProgress";
 import GlowCard from "@/components/GlowCard";
-import { fetchHistory, getDashboardData, type HistoryEntry } from "@/lib/api";
+import { fetchHistory, getBackendUrl, getDashboardData, type HistoryEntry } from "@/lib/api";
 import { useAuth } from "@/auth/AuthContext";
 import { useNavigate } from "react-router-dom";
 
@@ -42,16 +42,16 @@ const DashboardPage = () => {
       const [historyRes, statsRes, achievementsRes] = await Promise.all([
         fetchHistory(),
         getDashboardData(),
-        fetch("/api/learning/achievements", {
+        fetch(`${getBackendUrl()}/api/learning/achievements`, {
           headers: {
-            "Authorization": `Bearer ${localStorage.getItem("token")}`
+            "Authorization": `Bearer ${localStorage.getItem("access_token")}`
           }
-        }).then(r => r.json()).catch(() => ({ data: [] }))
+        }).then(r => r.ok ? r.json() : []).catch(() => [])
       ]);
       
       setHistory(historyRes.data.history || []);
       setStats(statsRes.data);
-      setAchievements(achievementsRes.data || []);
+      setAchievements(Array.isArray(achievementsRes) ? achievementsRes : (achievementsRes?.data || []));
     } catch (err) {
       console.error("Failed to load dashboard:", err);
     } finally {

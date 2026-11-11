@@ -28,7 +28,7 @@ logger = get_logger(__name__)
 
 @router.get("/health")
 async def health_check() -> ApiResponse:
-    """Health check endpoint for Cloud Run."""
+    """Health check endpoint for Render."""
     return ApiResponse(
         success=True,
         data={"status": "ok", "service": "Kavach AI Cyber Safety Simulator"},

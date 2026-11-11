@@ -12,7 +12,7 @@ FEATURES:
 ✅ Fallback scenario engine (when LLM unavailable)
 ✅ Structured production logging
 ✅ Comprehensive error recovery
-✅ Cloud Run optimized
+✅ Render backend + Vercel frontend deployment ready
 ✅ Anti-spam session management
 ✅ Achievement/XP system
 ✅ Debug endpoints for troubleshooting
@@ -24,7 +24,6 @@ ARCHITECTURE:
 - Learning routers (modules, progress, simulations)
 - Debug/diagnostic routers
 - WebSocket handler
-- Static SPA serving
 - Error middleware
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -251,22 +250,18 @@ app = FastAPI(
 
 # CORS Configuration
 # ────────────────────────────────────────────────────────────────────────────
-# PRODUCTION DEPLOYMENT:
-# - Cloud Run: Frontend and backend served from same origin → minimal CORS needed
-# - Docker local: Set CORS_ORIGINS env var with comma-separated list
-# - Direct network: Use regex for local IP ranges
+# PRODUCTION DEPLOYMENT (Vercel Frontend + Render Backend):
+# - Frontend is hosted on Vercel (https://*.vercel.app or custom domain)
+# - Backend API & WebSockets are hosted on Render (https://*.onrender.com)
+# - Set CORS_ORIGINS in Render env vars for any custom domains
 #
 # DEVELOPMENT:
 # - Frontend runs on :5173 or :8080 via Vite dev server
 # - Backend runs on :8000
-# - Need CORS to allow cross-port requests
 #
 # SECURITY:
-# - Never use allow_origins=["*"] with credentials=True (security risk)
-# - In production, be explicit about allowed origins
-# - Cloud Run: Use environment variable to set domain dynamically
-#
-# CORS Configuration
+# - Never use allow_origins=["*"] with credentials=True
+# - Explicit origins + strict regex for local dev & *.vercel.app deployments
 CORS_ORIGINS = [
     "http://localhost:8080",
     "http://127.0.0.1:8080",
@@ -274,22 +269,25 @@ CORS_ORIGINS = [
     "http://127.0.0.1:5173",
 ]
 
-# Support production environment origins via env var (set CORS_ORIGINS in Render/Cloud Run)
+# Support custom production origins via env var (set CORS_ORIGINS in Render)
 if EnvConfig.CORS_ORIGINS:
-    CORS_ORIGINS.extend([o.strip() for o in EnvConfig.CORS_ORIGINS.split(",") if o.strip()])
+    CORS_ORIGINS.extend([o.strip().rstrip("/") for o in EnvConfig.CORS_ORIGINS.split(",") if o.strip()])
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS,
-    # Support local network IPs via regex (essential for multiple dev environments)
-    allow_origin_regex=r"http://(localhost|127\.0\.0\.1|192\.168\..*|10\..*|172\.1[6-9]\..*|172\.2[0-9]\..*|172\.3[0-1]\..*):[0-9]+",
+    # Support local network dev ports AND Vercel production/preview deployments (*.vercel.app)
+    allow_origin_regex=(
+        r"^(http://(localhost|127\.0\.0\.1|192\.168\..*|10\..*|172\.1[6-9]\..*|172\.2[0-9]\..*|172\.3[0-1]\..*):[0-9]+"
+        r"|https://[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)*\.vercel\.app)$"
+    ),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
     max_age=600,
 )
 
-logger.info(f"✅ CORS configured with {len(CORS_ORIGINS)} origins")
+logger.info(f"✅ CORS configured with {len(CORS_ORIGINS)} explicit origins (+ localhost & *.vercel.app regex)")
 if CORS_ORIGINS:
     for origin in CORS_ORIGINS:
         logger.info(f"   - {origin}")
@@ -310,7 +308,7 @@ app.include_router(debug_router)
 
 @app.get("/health")
 async def health_check():
-    """Liveness probe for Cloud Run."""
+    """Liveness probe for Render."""
     return {
         "status": "healthy",
         "environment": EnvConfig.ENVIRONMENT,
@@ -320,7 +318,7 @@ async def health_check():
 
 @app.get("/ready")
 async def readiness_check():
-    """Readiness probe for Cloud Run / Render."""
+    """Readiness probe for Render."""
     try:
         # Check database connectivity using SQLAlchemy 2.x compatible API
         from sqlalchemy import text
@@ -403,6 +401,11 @@ async def websocket_war_room(websocket: WebSocket):
                     user_message = user_input.strip().lower()
                     token = None
                 
+                if user_message == "ping":
+                    session.last_message_at = datetime.utcnow()
+                    await websocket.send_json({"event": "pong"})
+                    continue
+
                 logger.info(f"[WS] {session_id} → {user_message[:50]}")
                 
                 # START command
@@ -539,16 +542,15 @@ async def websocket_war_room(websocket: WebSocket):
 
 
 # ────────────────────────────────────────────────────────────────────────────
-# STATIC FILE SERVING (Frontend SPA)
+# API ROOT / OPTIONAL STATIC FALLBACK
 # ────────────────────────────────────────────────────────────────────────────
 
 static_dir = Path(__file__).parent / "static"
 
 if static_dir.exists():
-    logger.info(f"✅ Production mode: Serving frontend from {static_dir}")
+    logger.info(f"✅ Static directory detected at {static_dir}")
     
     # Mount assets (CSS, JS, Images)
-    # We mount /assets specifically to avoid interference with /api
     assets_dir = static_dir / "assets"
     if assets_dir.exists():
         app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
@@ -556,7 +558,6 @@ if static_dir.exists():
     # SPA Fallback: Serve index.html for all non-API routes
     @app.get("/{full_path:path}")
     async def serve_spa(full_path: str):
-        # Exclude API and WebSocket routes from fallback
         if full_path.startswith("api") or full_path.startswith("ws"):
             raise HTTPException(status_code=404, detail="API route not found")
         
@@ -567,8 +568,20 @@ if static_dir.exists():
         return {"error": "Frontend build not found in static/"}
 
 else:
-    logger.warning(f"⚠️  Development mode: Static directory not found at {static_dir}")
-    logger.info("   (This is normal if you are running frontend via 'npm run dev')")
+    logger.info("✅ API-only mode: Frontend served separately (Vercel / Vite dev)")
+
+    @app.get("/")
+    async def root_info():
+        """Root service status endpoint for Render backend."""
+        return {
+            "service": "Kavach AI 2.0 Backend",
+            "status": "running",
+            "environment": EnvConfig.ENVIRONMENT,
+            "health": "/health",
+            "ready": "/ready",
+            "docs": "/api/docs",
+            "websocket": "/ws/war-room",
+        }
 
 
 # ────────────────────────────────────────────────────────────────────────────

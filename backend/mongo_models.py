@@ -3,11 +3,14 @@ MongoDB models for Kavach AI user sessions and persistence.
 Stores user login history, session data, and achievements.
 """
 
+import logging
 from datetime import datetime
-from typing import Optional, List, Dict
+from typing import Optional, List
 from pydantic import BaseModel, Field
 from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorDatabase
 from backend.config import EnvConfig
+
+logger = logging.getLogger(__name__)
 
 client: Optional[AsyncIOMotorClient] = None
 db: Optional[AsyncIOMotorDatabase] = None
@@ -67,32 +70,40 @@ async def init_mongodb():
         return False
     
     try:
-        client = AsyncIOMotorClient(EnvConfig.MONGODB_URI)
-        db = client[EnvConfig.MONGODB_DATABASE]
+        temp_client = AsyncIOMotorClient(
+            EnvConfig.MONGODB_URI,
+            serverSelectionTimeoutMS=5000,
+            connectTimeoutMS=5000,
+        )
+        temp_db = temp_client[EnvConfig.MONGODB_DATABASE]
         
-        # Create collections and indexes
-        await db.user_sessions.create_index("email", unique=True, sparse=True)
-        await db.user_sessions.create_index("login_time")
+        # Verify connectivity first before creating indexes or publishing globals
+        await temp_db.command("ping")
         
-        await db.user_achievements.create_index("user_id")
-        await db.user_achievements.create_index("email")
-        await db.user_achievements.create_index("earned_at")
+        await temp_db.user_sessions.create_index("email", unique=True, sparse=True)
+        await temp_db.user_sessions.create_index("login_time")
         
-        await db.user_progress.create_index("user_id", unique=True)
-        await db.user_progress.create_index("email")
+        await temp_db.user_achievements.create_index("user_id")
+        await temp_db.user_achievements.create_index("email")
+        await temp_db.user_achievements.create_index("earned_at")
         
-        # Test connection
-        await db.admin.command("ping")
-        print("✅ MongoDB connection successful")
+        await temp_db.user_progress.create_index("user_id", unique=True)
+        await temp_db.user_progress.create_index("email")
+        
+        client = temp_client
+        db = temp_db
+        logger.info("MongoDB connection successful")
         return True
     except Exception as e:
-        print(f"❌ MongoDB connection failed: {e}")
+        client = None
+        db = None
+        logger.warning(f"MongoDB connection skipped/failed (falling back to SQLite): {e}")
         return False
 
 
 async def save_user_session(session_data: UserSessionModel):
     """Save or update user login session."""
-    if not db:
+    if db is None:
         return False
     
     try:
@@ -106,39 +117,39 @@ async def save_user_session(session_data: UserSessionModel):
         )
         return True
     except Exception as e:
-        print(f"❌ Error saving session: {e}")
+        logger.warning(f"Error saving session to MongoDB: {e}")
         return False
 
 
 async def get_user_sessions(email: str) -> List[dict]:
     """Retrieve all login sessions for a user."""
-    if not db:
+    if db is None:
         return []
     
     try:
         sessions = await db.user_sessions.find({"email": email}).to_list(None)
         return sessions
     except Exception as e:
-        print(f"❌ Error retrieving sessions: {e}")
+        logger.warning(f"Error retrieving sessions from MongoDB: {e}")
         return []
 
 
 async def save_user_achievement(achievement: UserAchievementModel):
     """Save user achievement."""
-    if not db:
+    if db is None:
         return False
     
     try:
         await db.user_achievements.insert_one(achievement.dict())
         return True
     except Exception as e:
-        print(f"❌ Error saving achievement: {e}")
+        logger.warning(f"Error saving achievement to MongoDB: {e}")
         return False
 
 
 async def get_user_achievements(user_id: int) -> List[dict]:
     """Retrieve all achievements for a user."""
-    if not db:
+    if db is None:
         return []
     
     try:
@@ -147,13 +158,13 @@ async def get_user_achievements(user_id: int) -> List[dict]:
         ).sort("earned_at", -1).to_list(None)
         return achievements
     except Exception as e:
-        print(f"❌ Error retrieving achievements: {e}")
+        logger.warning(f"Error retrieving achievements from MongoDB: {e}")
         return []
 
 
 async def save_user_progress(progress: UserProgressModel):
     """Save or update user progress."""
-    if not db:
+    if db is None:
         return False
     
     try:
@@ -164,26 +175,28 @@ async def save_user_progress(progress: UserProgressModel):
         )
         return True
     except Exception as e:
-        print(f"❌ Error saving progress: {e}")
+        logger.warning(f"Error saving progress to MongoDB: {e}")
         return False
 
 
 async def get_user_progress(user_id: int) -> Optional[dict]:
     """Retrieve user progress."""
-    if not db:
+    if db is None:
         return None
     
     try:
         progress = await db.user_progress.find_one({"user_id": user_id})
         return progress
     except Exception as e:
-        print(f"❌ Error retrieving progress: {e}")
+        logger.warning(f"Error retrieving progress from MongoDB: {e}")
         return None
 
 
 async def close_mongodb():
     """Close MongoDB connection."""
-    global client
-    if client:
+    global client, db
+    if client is not None:
         client.close()
-        print("✅ MongoDB connection closed")
+        client = None
+        db = None
+        logger.info("MongoDB connection closed")

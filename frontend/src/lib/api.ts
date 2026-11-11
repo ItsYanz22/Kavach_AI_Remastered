@@ -2,38 +2,49 @@
  * Kavach AI – Production-Grade API Discovery
  * 
  * LOGIC:
- * 1. If VITE_BACKEND_URL env var is set, use it (highest priority)
+ * 1. If VITE_BACKEND_URL env var is set, use it (highest priority — e.g. Vercel -> Render)
  * 2. If in development (Vite dev server), connect to localhost:8000
- * 3. If in production, use window.location.origin (same domain/protocol)
- * 4. Fallback: use window.location.origin
+ * 3. Fallback: use window.location.origin
  * 
- * This ensures:
+ * Deployments:
  * - Local development: http://localhost:8000
- * - Docker: http://backend:8000 (when VITE_BACKEND_URL=http://backend:8000)
- * - Cloud Run: https://app-id.run.app (same origin, no port)
- * - Localhost production: http://localhost:8080
+ * - Docker Compose: http://backend:8000 (when VITE_BACKEND_URL=http://backend:8000)
+ * - Vercel + Render: set VITE_BACKEND_URL=https://your-service.onrender.com
  */
 
 const isDev = import.meta.env.DEV;
 
+function getNormalizedEnvBackendUrl(): string | null {
+  const raw = import.meta.env.VITE_BACKEND_URL;
+  if (!raw || typeof raw !== "string") return null;
+  const trimmed = raw.trim().replace(/\/+$/, "");
+  return trimmed || null;
+}
+
 function getApiBase(): string {
-  // Priority 1: Environment variable (for custom backend URLs)
-  const envUrl = import.meta.env.VITE_BACKEND_URL;
+  // Priority 1: Environment variable (Vercel -> Render backend URL or custom backend URL)
+  const envUrl = getNormalizedEnvBackendUrl();
   if (envUrl) {
     console.info(`[API] Using VITE_BACKEND_URL: ${envUrl}`);
     return envUrl;
   }
 
-  // Priority 2: Development mode - connect to backend dev server
+  // Priority 2: Development mode - connect to local backend dev server
   if (isDev) {
     const devUrl = `${window.location.protocol}//${window.location.hostname}:8000`;
     console.info(`[API] Dev mode → ${devUrl}`);
     return devUrl;
   }
 
-  // Priority 3: Production - use same origin (frontend and backend same domain)
+  // Priority 3: Fallback to same origin (warn if hosted on Vercel without VITE_BACKEND_URL)
   const prodUrl = window.location.origin;
-  console.info(`[API] Production mode → ${prodUrl}`);
+  if (window.location.hostname.endsWith(".vercel.app")) {
+    console.warn(
+      "[API] VITE_BACKEND_URL is not set on Vercel! Set VITE_BACKEND_URL in Vercel Environment Variables to your Render backend URL."
+    );
+  } else {
+    console.info(`[API] Production mode → ${prodUrl}`);
+  }
   return prodUrl;
 }
 
@@ -44,29 +55,31 @@ export function getBackendUrl() {
 }
 
 export function getWsUrl() {
-  // Determine WebSocket protocol based on current page protocol
-  const wsProtocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-  
-  // Determine host
-  let wsHost: string;
-  
-  if (isDev) {
-    // Development: connect to backend:8000
-    wsHost = `${window.location.hostname}:8000`;
-  } else if (import.meta.env.VITE_BACKEND_URL) {
-    // Custom backend URL: parse host from it
+  // Priority 1: Explicit backend URL (e.g. Render HTTPS/HTTP URL configured on Vercel)
+  const envUrl = getNormalizedEnvBackendUrl();
+  if (envUrl) {
     try {
-      const url = new URL(import.meta.env.VITE_BACKEND_URL);
-      wsHost = url.host; // includes port if present
+      const url = new URL(envUrl);
+      const wsProtocol = url.protocol === "https:" ? "wss:" : "ws:";
+      const wsUrl = `${wsProtocol}//${url.host}/ws/war-room`;
+      console.info(`[WebSocket] Using VITE_BACKEND_URL → ${wsUrl}`);
+      return wsUrl;
     } catch {
-      wsHost = window.location.host; // fallback
+      console.warn(`[WebSocket] Invalid VITE_BACKEND_URL "${envUrl}", falling back`);
     }
-  } else {
-    // Production: same host as frontend
-    wsHost = window.location.host;
   }
-  
-  const wsUrl = `${wsProtocol}//${wsHost}/ws/war-room`;
+
+  const wsProtocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+
+  // Priority 2: Local development server on port 8000
+  if (isDev) {
+    const wsUrl = `${wsProtocol}//${window.location.hostname}:8000/ws/war-room`;
+    console.info(`[WebSocket] Dev mode → ${wsUrl}`);
+    return wsUrl;
+  }
+
+  // Priority 3: Same-origin fallback
+  const wsUrl = `${wsProtocol}//${window.location.host}/ws/war-room`;
   console.info(`[WebSocket] ${wsUrl}`);
   return wsUrl;
 }

@@ -44,7 +44,7 @@ class EnvConfig:
     DEBUG_MODE: bool = False
     ENVIRONMENT: str = "local"
     
-    # Cloud Run
+    # Render / Server Binding
     PORT: int = 8080
     HOST: str = "0.0.0.0"
     
@@ -81,9 +81,13 @@ class EnvConfig:
         else:
             logger.warning("⚠️  GROQ_API_KEY not set - AI agents will use fallback mode")
         
-        # Database
-        cls.DATABASE_URL = os.environ.get("DATABASE_URL", cls.DATABASE_URL)
-        logger.info(f"📊 DATABASE_URL: {cls.DATABASE_URL}")
+        # Database (normalize Render-style postgres:// URLs for SQLAlchemy 2.x)
+        db_url = os.environ.get("DATABASE_URL", cls.DATABASE_URL).strip()
+        if db_url.startswith("postgres://"):
+            db_url = "postgresql://" + db_url[len("postgres://"):]
+        cls.DATABASE_URL = db_url
+        db_log = cls.DATABASE_URL.split("@")[-1] if "@" in cls.DATABASE_URL else cls.DATABASE_URL
+        logger.info(f"📊 DATABASE_URL: {db_log}")
         
         # MongoDB
         cls.MONGODB_URI = os.environ.get("MONGODB_URI")
@@ -118,9 +122,9 @@ class EnvConfig:
             origin_count = len([o for o in cls.CORS_ORIGINS.split(",") if o.strip()])
             logger.info(f"✅ CORS_ORIGINS: {origin_count} extra origin(s) configured")
         else:
-            logger.info("ℹ️  CORS_ORIGINS not set — only localhost origins allowed")
+            logger.info("ℹ️  CORS_ORIGINS not set — localhost and *.vercel.app origins allowed")
 
-        # Cloud Run / Render
+        # Render / Server port
         cls.PORT = int(os.environ.get("PORT", 8080))
         logger.info(f"🚀 PORT: {cls.PORT}")
 
