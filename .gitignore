@@ -6,11 +6,13 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
+firebase-debug.log*
 
+# Dependencies and Builds
 node_modules
 dist
 dist-ssr
-*.local
+build/
 
 # Editor directories and files
 .vscode/*
@@ -23,15 +25,24 @@ dist-ssr
 *.sln
 *.sw?
 
-
+# Python
 __pycache__/
 *.pyc
-.env
-node_modules/
-dist/
-build/
+
+# Environment and Secrets
+.env*
+!.env.example
+*.local
+*debug*token*
+
+# Databases
 *.db
+*.sqlite
+*.sqlite3
+
+# Hosting & Cloud
 .vercel
+.firebase/
 
 # Virtual environments
 venv/
