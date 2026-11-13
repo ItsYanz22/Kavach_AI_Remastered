@@ -14,6 +14,7 @@ import DashboardPage from "@/pages/DashboardPage";
 import LearningModulesPage from "@/pages/LearningModulesPage";
 import LoginPage from "@/pages/LoginPage";
 import SignupPage from "@/pages/SignupPage";
+import SpikePage from "@/pages/SpikePage";
 import NotFound from "./pages/NotFound.tsx";
 import { AuthProvider } from "@/auth/AuthContext";
 
@@ -29,6 +30,7 @@ const App = () => (
           <AppLayout>
             <Routes>
               <Route path="/" element={<HomePage />} />
+              <Route path="/spike" element={<SpikePage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/signup" element={<SignupPage />} />
               <Route path="/war-room" element={<WarRoom />} />
