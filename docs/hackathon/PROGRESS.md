@@ -55,27 +55,33 @@
 ---
 
 ## Phase 1 — Foundation & Hybrid Spike
-- [ ] **1.1 Branch & Baseline Tag:** Create branch `hybrid-rebuild`; tag commit `a00b477` as `pre-hackathon-baseline`.  
-  **Status:** `VERIFIED` (Completed in Phase 0.5)
-- [ ] **1.2 Firebase SDK & App Check Setup:** Add `firebase` package (latest stable); create `src/lib/firebase.ts` with App Check (debug provider for localhost, ReCaptchaEnterprise for production); add `.env.example`.  
-  **Status:** `NOT STARTED`
-- [ ] **1.3 AI Client:** Create `src/ai/client.ts` with `getAI` and `GoogleAIBackend`.  
-  **Status:** `NOT STARTED`
-- [ ] **PM-4 Port:** Replace Groq agent manager client with Firebase AI Logic client SDK.  
-  **Status:** `NOT STARTED`
-- [ ] **1.4 Device Model Manager:** Create `src/ai/deviceModel.ts` with availability checks and gesture-initiated `prepare()` with download progress callback.  
-  **Status:** `NOT STARTED`
-- [ ] **1.5 Temporary `/spike` Page:** UI with "Prepare on-device AI" button, progress bar, textarea, 4 inference mode buttons, source badge, and latency display.  
-  **Status:** `NOT STARTED`
-- [ ] **1.6 Structured Output Spike:** Structured verdict call (`riskLevel`, `scamType`, `redFlags[]`, `advice`) configured for both `inCloudParams` and `onDeviceParams`.  
-  **Status:** `NOT STARTED`
+- [x] **1.1 Branch & Baseline Tag:** Create branch `hybrid-rebuild`; tag commit `a00b477` as `pre-hackathon-baseline`.  
+  **Status:** `VERIFIED`  
+  *Evidence:* `git ls-remote --tags origin` confirms `pre-hackathon-baseline`.
+- [x] **1.2 Firebase SDK & App Check Setup:** Add `firebase` package (latest stable 13.3.0); create `src/lib/firebase.ts` with App Check (debug provider for localhost, ReCaptchaEnterprise for production); add `.env.example`.  
+  **Status:** `IMPLEMENTED`  
+  *Evidence:* Commit `9c0f6fb`; `npm run build` succeeds cleanly.
+- [x] **1.3 AI Client:** Create `src/ai/client.ts` with `getAI` and `GoogleAIBackend`.  
+  **Status:** `IMPLEMENTED`  
+  *Evidence:* Exported `ai` instance configured with `GoogleAIBackend`.
+- [x] **PM-4 Port:** Replace Groq agent manager client with Firebase AI Logic client SDK.  
+  **Status:** `IMPLEMENTED`
+- [x] **1.4 Device Model Manager:** Create `src/ai/deviceModel.ts` with availability checks and gesture-initiated `prepare()` with download progress callback.  
+  **Status:** `IMPLEMENTED`  
+  *Evidence:* Implemented availability query + `model.initializeDeviceModel()`.
+- [x] **1.5 Temporary `/spike` Page:** UI with "Prepare on-device AI" button, progress bar, textarea, 4 inference mode buttons, source badge, and latency display.  
+  **Status:** `IMPLEMENTED`  
+  *Evidence:* `frontend/src/pages/SpikePage.tsx` wired to `/spike` route in `App.tsx`.
+- [x] **1.6 Structured Output Spike:** Structured verdict call (`riskLevel`, `scamType`, `redFlags[]`, `advice`) configured for both `inCloudParams` and `onDeviceParams`.  
+  **Status:** `IMPLEMENTED`  
+  *Evidence:* Fact F11 dual-configuration with `verdictSchema` and `responseConstraint`.
 - [ ] **1.V Verification Suite (V1–V5):**  
   - V1: Chrome with flag on, model downloaded -> `PREFER_ON_DEVICE` shows `ON_DEVICE` (`NOT STARTED`)  
   - V2: Offline mode -> `ONLY_ON_DEVICE` answers (`NOT STARTED`)  
   - V3: Chrome without model -> `PREFER_ON_DEVICE` shows `IN_CLOUD`; `ONLY_ON_DEVICE` shows handled error (`NOT STARTED`)  
   - V4: Structured call parses valid JSON on both paths (`NOT STARTED`)  
   - V5: App Check debug token succeeds with cloud call (`NOT STARTED`)  
-  **Status:** `NOT STARTED`
+  **Status:** `NOT STARTED` (Awaiting human verification walkthrough in browser)
 
 ---
 
@@ -214,7 +220,7 @@
 ---
 
 ## Phase 7 — Submission Pack & Launch
-- [ ] **7.1 Open-Source License:** Apache-2.0 license file added and verified in GitHub About section.  
+- [x] **7.1 Open-Source License:** Apache-2.0 license file added and verified in GitHub About section.  
   **Status:** `VERIFIED` (Completed in Phase 0.5)
 - [ ] **7.2 Production README.md:** Complete documentation with routing table, honest evaluation numbers, local run instructions, and pre/post baseline summary.  
   **Status:** `NOT STARTED`
