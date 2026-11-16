@@ -1,4 +1,4 @@
-import { Home, Swords, Search, LayoutDashboard, Shield, BookOpen, LogOut, LogIn } from "lucide-react";
+import { Home, Swords, Search, LayoutDashboard, Shield, BookOpen, LogOut, LogIn, Zap } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/auth/AuthContext";
@@ -22,6 +22,7 @@ export function AppSidebar() {
 
   const items = [
     { title: "Home", url: "/", icon: Home },
+    { title: "⚡ Hybrid Spike", url: "/spike", icon: Zap },
     { title: "War Room", url: "/war-room", icon: Swords },
     { title: "Scam Detector", url: "/scam-detector", icon: Search },
     { title: "Learning", url: "/learning", icon: BookOpen },
