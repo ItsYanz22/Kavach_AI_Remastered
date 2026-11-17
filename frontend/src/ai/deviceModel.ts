@@ -31,16 +31,22 @@ export async function checkOnDeviceAvailability(): Promise<DeviceModelAvailabili
     return "not_supported";
   }
 
-  const aiNamespace = (window as any).ai || (self as any).ai;
-  if (!aiNamespace?.languageModel) {
+  // Support both window.LanguageModel (Chrome 138+) and window.ai.languageModel
+  const langModel =
+    (window as any).LanguageModel ||
+    (window as any).ai?.languageModel ||
+    (self as any).ai?.languageModel;
+
+  if (!langModel) {
     return "not_supported";
   }
 
   try {
-    if (typeof aiNamespace.languageModel.availability === "function") {
-      const status = await aiNamespace.languageModel.availability();
+    if (typeof langModel.availability === "function") {
+      const status = await langModel.availability();
       switch (status) {
         case "readily":
+        case "available":
           isPrepared = true;
           return "readily";
         case "after-download":
@@ -55,13 +61,15 @@ export async function checkOnDeviceAvailability(): Promise<DeviceModelAvailabili
       }
     }
 
-    if (typeof aiNamespace.languageModel.capabilities === "function") {
-      const caps = await aiNamespace.languageModel.capabilities();
+    if (typeof langModel.capabilities === "function") {
+      const caps = await langModel.capabilities();
       switch (caps?.available) {
         case "readily":
+        case "available":
           isPrepared = true;
           return "readily";
         case "after-download":
+        case "downloadable":
           return "downloadable";
         case "no":
         default:

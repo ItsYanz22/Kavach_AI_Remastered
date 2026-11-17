@@ -12,20 +12,21 @@ import {
 } from "firebase/app-check";
 
 export const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "",
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "",
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "",
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "",
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "",
-  appId: import.meta.env.VITE_FIREBASE_APP_ID || "",
-  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || "",
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyDevPlaceholderKey123456789",
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "kavach-ai-remastered.firebaseapp.com",
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "kavach-ai-remastered",
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "kavach-ai-remastered.appspot.com",
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "123456789012",
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || "1:123456789012:web:abcdef1234567890",
+  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || "G-XXXXXXXXXX",
 };
 
 export const isFirebaseConfigured = Boolean(
-  firebaseConfig.apiKey &&
-  firebaseConfig.apiKey !== "AIzaSyPlaceholderApiKey123456789" &&
-  firebaseConfig.projectId &&
-  firebaseConfig.projectId !== "your-project-id"
+  import.meta.env.VITE_FIREBASE_API_KEY &&
+  import.meta.env.VITE_FIREBASE_API_KEY !== "AIzaSyDevPlaceholderKey123456789" &&
+  import.meta.env.VITE_FIREBASE_API_KEY !== "AIzaSyPlaceholderApiKey123456789" &&
+  import.meta.env.VITE_FIREBASE_PROJECT_ID &&
+  import.meta.env.VITE_FIREBASE_PROJECT_ID !== "your-project-id"
 );
 
 // Initialize Firebase App instance
@@ -44,20 +45,16 @@ if (typeof window !== "undefined" && isFirebaseConfigured) {
   try {
     if (isLocalhost || import.meta.env.DEV) {
       // Fact F14: Enable debug token generation on localhost before initializeAppCheck
-      (self as any).FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+      (self as any).FIREBASE_APPCHECK_DEBUG_TOKEN =
+        import.meta.env.VITE_FIREBASE_APPCHECK_DEBUG_TOKEN || true;
+
       appCheck = initializeAppCheck(app, {
-        provider: new CustomProvider({
-          getToken: async () => {
-            const debugToken = (self as any).FIREBASE_APPCHECK_DEBUG_TOKEN;
-            return {
-              token: typeof debugToken === "string" ? debugToken : "local-debug-token",
-              expireTimeMillis: Date.now() + 60 * 60 * 1000,
-            };
-          },
-        }),
+        provider: new ReCaptchaEnterpriseProvider(
+          import.meta.env.VITE_FIREBASE_RECAPTCHA_SITE_KEY || "6LfPlaceholderDebugKey"
+        ),
         isTokenAutoRefreshEnabled: true,
       });
-      console.info("[AppCheck] Initialized debug provider for local development");
+      console.info("[AppCheck] Initialized App Check with debug token enabled for localhost");
     } else {
       // Production: ReCaptchaEnterpriseProvider using site key
       const siteKey = import.meta.env.VITE_FIREBASE_RECAPTCHA_SITE_KEY;
