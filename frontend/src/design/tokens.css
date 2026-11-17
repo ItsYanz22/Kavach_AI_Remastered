@@ -1,0 +1,71 @@
+/**
+ * Kavach AI Remastered - Quiet Armor Design System Tokens
+ * All colors, motion tokens, and typography scales
+ */
+
+:root {
+  /* Surface and Background Tokens */
+  --ink-0: #07090C;       /* Page background */
+  --ink-1: #0D1117;       /* Raised card surface */
+  --ink-2: #131A22;       /* Overlay, inputs, elevated surfaces */
+  --line: #1C2530;        /* Decorative hairlines, card borders, dividers (1px) */
+  --line-strong: #516882; /* High-contrast control borders (inputs, textareas, switches - passes >=3:1) */
+  --line-active: #2A3849; /* Interactive border highlight */
+
+  /* Text Hierarchy Tokens (all pass WCAG AA against ink surfaces) */
+  --text-1: #E8EDF2;      /* Primary text (>=14.8:1) */
+  --text-2: #9AA6B2;      /* Secondary text, helper labels (>=7.0:1) */
+  --text-3: #7A889B;      /* Captions, metadata, secondary helpers (>=4.89:1 on ink-2, >=5.28:1 on ink-1, >=5.56:1 on ink-0) */
+
+  /* Brand and Interactive Signal Token (Sampled directly from Logo Mark) */
+  --signal: #50D8DF;      /* Shield cyan: interactive, brand, ON-DEVICE source */
+  --signal-dim: rgba(80, 216, 223, 0.12);
+  --signal-border: rgba(80, 216, 223, 0.35);
+
+  /* Verdict & Status Tokens (Strictly semantic) */
+  --safe: #4ADE80;        /* Verdict: Safe */
+  --safe-dim: rgba(74, 222, 128, 0.12);
+  --safe-border: rgba(74, 222, 128, 0.35);
+
+  --warn: #F5B544;        /* Verdict: Suspicious */
+  --warn-dim: rgba(245, 181, 68, 0.12);
+  --warn-border: rgba(245, 181, 68, 0.35);
+
+  --threat: #FF5D5D;      /* Verdict: Scam / Danger */
+  --threat-dim: rgba(255, 93, 93, 0.12);
+  --threat-border: rgba(255, 93, 93, 0.35);
+
+  --cloud: #A99BFF;       /* CLOUD inference source badge & consent only */
+  --cloud-dim: rgba(169, 155, 255, 0.12);
+  --cloud-border: rgba(169, 155, 255, 0.35);
+
+  /* Motion Tokens */
+  --dur-1: 120ms;         /* Micro feedback (hover, press) */
+  --dur-2: 200ms;         /* Small enter/exit, route transitions */
+  --dur-3: 320ms;         /* Cards, dialogs, verdict assembly */
+  --dur-4: 600ms;         /* One-off signature reveal moments */
+  --ease-std: cubic-bezier(0.2, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+
+  /* Shadcn / Radix Aliases (allows legacy components to inherit Quiet Armor without per-page edits) */
+  --background: 216 26% 4%;        /* #07090C */
+  --foreground: 210 24% 93%;       /* #E8EDF2 */
+  --card: 216 28% 7%;              /* #0D1117 */
+  --card-foreground: 210 24% 93%;  /* #E8EDF2 */
+  --popover: 214 28% 10%;          /* #131A22 */
+  --popover-foreground: 210 24% 93%; /* #E8EDF2 */
+  --primary: 183 72% 59%;          /* #50D8DF */
+  --primary-foreground: 216 26% 4%;/* #07090C */
+  --secondary: 214 28% 10%;        /* #131A22 */
+  --secondary-foreground: 210 11% 65%; /* #9AA6B2 */
+  --muted: 214 28% 10%;            /* #131A22 */
+  --muted-foreground: 210 11% 65%; /* #9AA6B2 */
+  --accent: 214 28% 10%;           /* #131A22 */
+  --accent-foreground: 210 24% 93%;/* #E8EDF2 */
+  --destructive: 0 100% 68%;       /* #FF5D5D */
+  --destructive-foreground: 216 26% 4%; /* #07090C */
+  --border: 213 26% 15%;           /* #1C2530 */
+  --input: 213 26% 15%;            /* #1C2530 */
+  --ring: 183 72% 59%;             /* #50D8DF */
+  --radius: 0.625rem;              /* 10px */
+}
