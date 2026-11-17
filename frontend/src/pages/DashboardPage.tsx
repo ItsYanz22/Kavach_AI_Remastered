@@ -2,8 +2,8 @@ import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Shield, AlertTriangle, Eye, CheckCircle, RefreshCw, User as UserIcon } from "lucide-react";
 import CircularProgress from "@/components/CircularProgress";
-import GlowCard from "@/components/GlowCard";
-import { fetchHistory, getBackendUrl, getDashboardData, type HistoryEntry } from "@/lib/api";
+import { Card } from "@/components/ui/card";
+import { fetchHistory, fetchAchievements, getDashboardData, type HistoryEntry } from "@/lib/api";
 import { useAuth } from "@/auth/AuthContext";
 import { useNavigate } from "react-router-dom";
 
@@ -42,16 +42,12 @@ const DashboardPage = () => {
       const [historyRes, statsRes, achievementsRes] = await Promise.all([
         fetchHistory(),
         getDashboardData(),
-        fetch(`${getBackendUrl()}/api/learning/achievements`, {
-          headers: {
-            "Authorization": `Bearer ${localStorage.getItem("access_token")}`
-          }
-        }).then(r => r.ok ? r.json() : []).catch(() => [])
+        fetchAchievements(),
       ]);
       
       setHistory(historyRes.data.history || []);
       setStats(statsRes.data);
-      setAchievements(Array.isArray(achievementsRes) ? achievementsRes : (achievementsRes?.data || []));
+      setAchievements(achievementsRes.data || []);
     } catch (err) {
       console.error("Failed to load dashboard:", err);
     } finally {
@@ -116,7 +112,7 @@ const DashboardPage = () => {
 
       {/* Top Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <GlowCard glowColor="safe" delay={0.1}>
+        <Card className="p-6">
           <div className="flex flex-col items-center gap-4">
             <h3 className="text-sm font-medium text-muted-foreground flex items-center gap-2">
               <span>RANK:</span>
@@ -133,9 +129,9 @@ const DashboardPage = () => {
               }
             />
           </div>
-        </GlowCard>
+        </Card>
 
-        <GlowCard glowColor="cyber" delay={0.2}>
+        <Card className="p-6">
           <div className="space-y-3">
             <h3 className="text-sm font-medium text-muted-foreground">Achievements</h3>
             {achievements.length === 0 ? (
@@ -177,9 +173,9 @@ const DashboardPage = () => {
               </div>
             </div>
           </div>
-        </GlowCard>
+        </Card>
 
-        <GlowCard glowColor="warning" delay={0.3}>
+        <Card className="p-6">
           <div className="space-y-3">
             <h3 className="text-sm font-medium text-muted-foreground">Recent Alerts</h3>
             <div className="space-y-2">
@@ -207,7 +203,7 @@ const DashboardPage = () => {
               ))}
             </div>
           </div>
-        </GlowCard>
+        </Card>
       </div>
 
       {/* Detection History Table */}

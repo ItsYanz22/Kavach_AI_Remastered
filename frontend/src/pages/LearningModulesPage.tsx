@@ -4,10 +4,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { BookOpen, CheckCircle, RefreshCw } from 'lucide-react';
-import { getBackendUrl } from '@/lib/api';
+import { fetchLearningModules, fetchModuleProgress } from '@/lib/api';
 import { useNavigate } from 'react-router-dom';
-
-const API_BASE = getBackendUrl();
 
 interface Module {
   id: string;
@@ -34,7 +32,6 @@ export const LearningModulesPage: React.FC = () => {
   const [filter, setFilter] = useState<string | null>(null);
   const { getToken, isAuthenticated, isLoading: authLoading } = useAuth();
   const navigate = useNavigate();
-  const apiBase = getBackendUrl();
 
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
@@ -44,37 +41,18 @@ export const LearningModulesPage: React.FC = () => {
 
   useEffect(() => {
     const fetchData = async () => {
-      if (!isAuthenticated) return;
-      
       try {
-        const token = getToken();
-        if (!token) return;
+        const [modulesRes, progressRes] = await Promise.all([
+          fetchLearningModules(),
+          fetchModuleProgress(),
+        ]);
 
-        // Fetch modules
-        const modulesRes = await fetch(`${apiBase}/api/learning/modules`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        
-        if (modulesRes.ok) {
-          const data = await modulesRes.json();
-          // Handle both raw list and ApiResponse envelope
-          const modulesData = Array.isArray(data) ? data : data.data || [];
-          setModules(modulesData);
-        }
-
-        // Fetch progress
-        const progressRes = await fetch(`${apiBase}/api/learning/progress`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        
-        if (progressRes.ok) {
-          const data = await progressRes.json();
-          const progressArray = Array.isArray(data) ? data : data.data || [];
-          const progressMap = new Map<string, ModuleProgress>(
-            progressArray.map((p: ModuleProgress) => [p.module_id, p])
-          );
-          setProgress(progressMap);
-        }
+        setModules(modulesRes.data || []);
+        const progressArray = progressRes.data || [];
+        const progressMap = new Map<string, ModuleProgress>(
+          progressArray.map((p: ModuleProgress) => [p.module_id, p])
+        );
+        setProgress(progressMap);
       } catch (error) {
         console.error('Failed to load modules:', error);
       } finally {
@@ -83,7 +61,7 @@ export const LearningModulesPage: React.FC = () => {
     };
 
     fetchData();
-  }, [getToken, isAuthenticated, apiBase]);
+  }, []);
 
   const getDifficultyColor = (difficulty: string) => {
     switch (difficulty?.toLowerCase()) {
