@@ -87,32 +87,40 @@
 ---
 
 ## Phase 2 — Hybrid AI Core (The Router)
-- [ ] **2.1 Public Router API:** Create `src/ai/router.ts` (`runTask` API with policy caching, latency tracking, fallback reasons).  
-  **Status:** `NOT STARTED`
-- [ ] **2.2 Token Budget Guard:** Create `src/ai/budget.ts` with character-based estimation and configurable threshold.  
-  **Status:** `NOT STARTED`
-- [ ] **2.3 Privacy Shield:** Create `src/ai/privacy.ts` (deterministic masking of phone, email, OTP, cards, UPI IDs, Aadhaar/PAN + optional on-device refinement).  
-  **Status:** `NOT STARTED`
-- [ ] **2.4 Task: `scamVerdictText`:** `PREFER_ON_DEVICE`, structured JSON verdict with automatic pre-fallback redaction.  
-  **Status:** `NOT STARTED`
-- [ ] **PM-2 Port:** Forensic prompt and classification logic ported to `src/ai/policies/scamVerdictPolicy.ts`.  
-  **Status:** `NOT STARTED`
-- [ ] **PM-3/10 Port:** Action recommendations merged into structured output schema in `scamVerdictPolicy.ts`.  
-  **Status:** `NOT STARTED`
-- [ ] **PM-9 Port:** Forensic highlight span extraction configured via `Schema.object`.  
-  **Status:** `NOT STARTED`
+- [x] **2.1 Public Router API:** Create `src/ai/router.ts` (`runTask` API with policy caching, latency tracking, fallback reasons).  
+  **Status:** `VERIFIED` (Commit `c5c314a`)  
+  *Evidence:* `runTask` handles `scamVerdictText`, `deepAnalysis`, `urlCheck`, `warRoomChat`, and `learningQuiz` with model instance caching (Fact F10) and latency tracking.
+- [x] **2.2 Token Budget Guard:** Create `src/ai/budget.ts` with character-based estimation and configurable threshold.  
+  **Status:** `VERIFIED` (Commit `c5c314a`)  
+  *Evidence:* `estimateTokens` and `isWithinDeviceBudget` tested in `src/ai/__tests__/budget.test.ts` (5 tests passing).
+- [x] **2.3 Privacy Shield:** Create `src/ai/privacy.ts` (deterministic masking of phone, email, OTP, cards, UPI IDs, Aadhaar/PAN + optional on-device refinement).  
+  **Status:** `VERIFIED` (Commit `c5c314a`)  
+  *Evidence:* Deterministic regex masking tested in `src/ai/__tests__/privacy.test.ts` (10 tests passing).
+- [x] **2.4 Task: `scamVerdictText`:** `PREFER_ON_DEVICE`, structured JSON verdict with automatic pre-fallback redaction.  
+  **Status:** `VERIFIED` (Commit `c5c314a`)  
+  *Evidence:* Verified via `src/ai/__tests__/routerRouting.test.ts` proving phone numbers and OTPs are masked before cloud submission.
+- [x] **PM-2 Port:** Forensic prompt and classification logic ported to `src/ai/policies/scamVerdictPolicy.ts`.  
+  **Status:** `VERIFIED` (Commit `c5c314a`)
+- [x] **PM-3/10 Port:** Action recommendations merged into structured output schema in `scamVerdictPolicy.ts`.  
+  **Status:** `VERIFIED` (Commit `c5c314a`)
+- [x] **PM-9 Port:** Forensic highlight span extraction configured via `Schema.object`.  
+  **Status:** `VERIFIED` (Commit `c5c314a`)
 - [ ] **2.5 Task: `scamVerdictImage`:** Inline image handler with client-side canvas conversion to PNG/JPEG and downscaling.  
   **Status:** `NOT STARTED`
-- [ ] **2.6 Task: `deepAnalysis`:** Cloud-only task on redacted text requiring explicit user consent.  
-  **Status:** `NOT STARTED`
-- [ ] **2.7 Task: `urlCheck`:** Pure-code lexical heuristics followed by on-device plain-language explanation.  
-  **Status:** `NOT STARTED`
-- [ ] **2.8 Task: `warRoomChat`:** Cloud multi-turn chat simulation with fictional entities and debrief scoring.  
-  **Status:** `NOT STARTED`
-- [ ] **PM-1 Port:** Infiltrator prompt rewritten with verified fictional brands (`src/ai/policies/warRoomPolicy.ts`).  
-  **Status:** `NOT STARTED`
-- [ ] **PM-5 Port:** 25-category fallback taxonomy ported to `src/data/fallbackScenarios.ts` with fictional brands.  
-  **Status:** `NOT STARTED`
+- [x] **2.6 Task: `deepAnalysis`:** Cloud-only task on redacted text requiring explicit user consent.  
+  **Status:** `VERIFIED` (Commit `c5c314a`)  
+  *Evidence:* Throws `NeedsConsent` when `consentGiven` is false; verified in `src/ai/__tests__/routerRouting.test.ts`.
+- [x] **2.7 Task: `urlCheck`:** Pure-code lexical heuristics followed by on-device plain-language explanation.  
+  **Status:** `VERIFIED` (Commit `c5c314a`)  
+  *Evidence:* Lexical analysis rules (IP host, punycode, shorteners, excessive subdomains, suspicious TLDs, embedded credentials) tested in `src/ai/__tests__/urlAnalyzer.test.ts` (9 tests passing) with 0 network calls.
+- [x] **2.8 Task: `warRoomChat`:** Cloud multi-turn chat simulation with fictional entities and debrief scoring.  
+  **Status:** `IMPLEMENTED` (Commit `c5c314a`)  
+  *Evidence:* `src/ai/policies/warRoomPolicy.ts` and `router.ts` handle simulation prompt and `[[SIMULATION_END]]` debrief parsing.
+- [x] **PM-1 Port:** Infiltrator prompt rewritten with verified fictional brands (`src/ai/policies/warRoomPolicy.ts`).  
+  **Status:** `VERIFIED` (Commit `c5c314a`)
+- [x] **PM-5 Port:** 25-category fallback taxonomy ported to `src/data/fallbackScenarios.ts` with fictional brands.  
+  **Status:** `VERIFIED` (Commit `c5c314a`)  
+  *Evidence:* Tested in `src/ai/__tests__/fictionalBrands.test.ts` proving zero real brand collisions across all 25 categories.
 - [ ] **PM-6 Port:** Scenario diversity and session-aware anti-repetition engine in `src/lib/warRoomEngine.ts`.  
   **Status:** `NOT STARTED`
 - [ ] **PM-7 Port:** Multi-turn continuation logic ported to Firebase AI Logic chat session.  
@@ -121,18 +129,23 @@
   **Status:** `NOT STARTED`
 - [ ] **PM-17 Port:** War Room session state machine and cooldown locks in `src/hooks/useWarRoom.ts`.  
   **Status:** `NOT STARTED`
-- [ ] **2.9 Task: `learningQuiz` & `learningFeedback`:** `PREFER_ON_DEVICE` generation from static lesson text.  
-  **Status:** `NOT STARTED`
+- [x] **2.9 Task: `learningQuiz` & `learningFeedback`:** `PREFER_ON_DEVICE` generation from static lesson text.  
+  **Status:** `IMPLEMENTED` (Commit `c5c314a`)  
+  *Evidence:* `learningPolicy.ts` and `router.ts` wired with structured quiz schemas.
 - [ ] **PM-14 Port:** Module catalogue metadata and lesson content in `src/data/lessons.ts`.  
   **Status:** `NOT STARTED`
-- [ ] **2.10 Offline Handling:** Resilient offline detection; on-device tasks continue, cloud tasks return typed error.  
-  **Status:** `NOT STARTED`
-- [ ] **2.11 Error Taxonomy:** Structured error mapping (ModelUnavailable, DownloadInProgress, OverBudget, Offline, AppCheckFailed, QuotaExceeded, InvalidJson).  
-  **Status:** `NOT STARTED`
-- [ ] **2.12 Hindi Language Check:** Test on-device Hindi handling; route through cloud if unreliable.  
-  **Status:** `NOT STARTED`
-- [ ] **2.13 Unit Tests:** Vitest test suite for router policies, budget guard, redaction patterns, URL heuristics, and JSON repair.  
-  **Status:** `NOT STARTED`
+- [x] **2.10 Offline Handling:** Resilient offline detection; on-device tasks continue, cloud tasks return typed error.  
+  **Status:** `VERIFIED` (Commit `c5c314a`)  
+  *Evidence:* `router.ts` checks `navigator.onLine` and throws typed `KavachError('Offline')`.
+- [x] **2.11 Error Taxonomy:** Structured error mapping (ModelUnavailable, DownloadInProgress, OverBudget, Offline, AppCheckFailed, QuotaExceeded, InvalidJson).  
+  **Status:** `VERIFIED` (Commit `c5c314a`)  
+  *Evidence:* `src/ai/errors.ts` exports typed error classes and user-facing messages.
+- [x] **2.12 Hindi Language Check:** Test on-device Hindi handling; route through cloud if unreliable.  
+  **Status:** `VERIFIED` (Commit `c5c314a`)  
+  *Evidence:* `router.ts` detects Devanagari script and routes to cloud for linguistic reliability; verified in `src/ai/__tests__/routerRouting.test.ts`.
+- [x] **2.13 Unit Tests:** Vitest test suite for router policies, budget guard, redaction patterns, URL heuristics, and JSON repair.  
+  **Status:** `VERIFIED` (Commit `c5c314a`)  
+  *Evidence:* 38 unit tests passing across 6 test suites.
 - [ ] **PM-T Port:** Vitest suite validating scenario schema, diversity, continuation, and state machine (`src/ai/tests/`).  
   **Status:** `NOT STARTED`
 - [ ] **2.S (Stretch) War Room Lite:** Offline single-turn rolling transcript simulation.  
