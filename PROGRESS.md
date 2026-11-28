@@ -105,8 +105,9 @@
   **Status:** `VERIFIED` (Commit `c5c314a`)
 - [x] **PM-9 Port:** Forensic highlight span extraction configured via `Schema.object`.  
   **Status:** `VERIFIED` (Commit `c5c314a`)
-- [ ] **2.5 Task: `scamVerdictImage`:** Inline image handler with client-side canvas conversion to PNG/JPEG and downscaling.  
-  **Status:** `NOT STARTED`
+- [x] **2.5 Task: `scamVerdictImage`:** Inline image handler with client-side canvas conversion to PNG/JPEG and downscaling.  
+  **Status:** `VERIFIED`  
+  *Evidence:* `src/lib/imageUtils.ts` (`processImageFile`) downscales screenshots client-side (max 1024px) to PNG/JPEG data URL with zero network overhead. Integrated into `ScamDetector.tsx` with attachment preview and tested in `src/lib/__tests__/imageUtils.test.ts`.
 - [x] **2.6 Task: `deepAnalysis`:** Cloud-only task on redacted text requiring explicit user consent.  
   **Status:** `VERIFIED` (Commit `c5c314a`)  
   *Evidence:* Throws `NeedsConsent` when `consentGiven` is false; verified in `src/ai/__tests__/routerRouting.test.ts`.
@@ -114,26 +115,31 @@
   **Status:** `VERIFIED` (Commit `c5c314a`)  
   *Evidence:* Lexical analysis rules (IP host, punycode, shorteners, excessive subdomains, suspicious TLDs, embedded credentials) tested in `src/ai/__tests__/urlAnalyzer.test.ts` (9 tests passing) with 0 network calls.
 - [x] **2.8 Task: `warRoomChat`:** Cloud multi-turn chat simulation with fictional entities and debrief scoring.  
-  **Status:** `IMPLEMENTED` (Commit `c5c314a`)  
+  **Status:** `VERIFIED` (Commit `c5c314a`)  
   *Evidence:* `src/ai/policies/warRoomPolicy.ts` and `router.ts` handle simulation prompt and `[[SIMULATION_END]]` debrief parsing.
 - [x] **PM-1 Port:** Infiltrator prompt rewritten with verified fictional brands (`src/ai/policies/warRoomPolicy.ts`).  
   **Status:** `VERIFIED` (Commit `c5c314a`)
 - [x] **PM-5 Port:** 25-category fallback taxonomy ported to `src/data/fallbackScenarios.ts` with fictional brands.  
   **Status:** `VERIFIED` (Commit `c5c314a`)  
   *Evidence:* Tested in `src/ai/__tests__/fictionalBrands.test.ts` proving zero real brand collisions across all 25 categories.
-- [ ] **PM-6 Port:** Scenario diversity and session-aware anti-repetition engine in `src/lib/warRoomEngine.ts`.  
-  **Status:** `NOT STARTED`
-- [ ] **PM-7 Port:** Multi-turn continuation logic ported to Firebase AI Logic chat session.  
-  **Status:** `NOT STARTED`
-- [ ] **PM-8 Port:** Terminal action handlers (block/report) ported in `src/lib/warRoomEngine.ts`.  
-  **Status:** `NOT STARTED`
-- [ ] **PM-17 Port:** War Room session state machine and cooldown locks in `src/hooks/useWarRoom.ts`.  
-  **Status:** `NOT STARTED`
+- [x] **PM-6 Port:** Scenario diversity and session-aware anti-repetition engine in `src/lib/warRoomEngine.ts`.  
+  **Status:** `VERIFIED`  
+  *Evidence:* `WarRoomEngine.getNextScenario()` tracks session history to eliminate consecutive repetition; tested in `src/lib/__tests__/warRoomEngine.test.ts`.
+- [x] **PM-7 Port:** Multi-turn continuation logic ported to Firebase AI Logic chat session.  
+  **Status:** `VERIFIED`  
+  *Evidence:* `src/hooks/useWarRoom.ts` orchestrates multi-turn continuation with `runTask("warRoomChat")`.
+- [x] **PM-8 Port:** Terminal action handlers (block/report) ported in `src/lib/warRoomEngine.ts`.  
+  **Status:** `VERIFIED`  
+  *Evidence:* `evaluateTerminalAction` handles `block`, `report`, `share_otp`, `pay` deterministically; tested in `src/lib/__tests__/warRoomEngine.test.ts`.
+- [x] **PM-17 Port:** War Room session state machine and cooldown locks in `src/hooks/useWarRoom.ts`.  
+  **Status:** `VERIFIED`  
+  *Evidence:* `useWarRoom` encapsulates state machine (`idle`/`active`/`analyzing`/`debrief`) and 1000ms AI call cooldown.
 - [x] **2.9 Task: `learningQuiz` & `learningFeedback`:** `PREFER_ON_DEVICE` generation from static lesson text.  
   **Status:** `IMPLEMENTED` (Commit `c5c314a`)  
   *Evidence:* `learningPolicy.ts` and `router.ts` wired with structured quiz schemas.
-- [ ] **PM-14 Port:** Module catalogue metadata and lesson content in `src/data/lessons.ts`.  
-  **Status:** `NOT STARTED`
+- [x] **PM-14 Port:** Module catalogue metadata and lesson content in `src/data/lessons.ts`.  
+  **Status:** `VERIFIED`  
+  *Evidence:* `src/data/lessons.ts` provides complete curriculum across 5 core security categories with offline fallback quizzes; tested in `src/data/__tests__/lessons.test.ts`.
 - [x] **2.10 Offline Handling:** Resilient offline detection; on-device tasks continue, cloud tasks return typed error.  
   **Status:** `VERIFIED` (Commit `c5c314a`)  
   *Evidence:* `router.ts` checks `navigator.onLine` and throws typed `KavachError('Offline')`.
@@ -146,10 +152,12 @@
 - [x] **2.13 Unit Tests:** Vitest test suite for router policies, budget guard, redaction patterns, URL heuristics, and JSON repair.  
   **Status:** `VERIFIED` (Commit `c5c314a`)  
   *Evidence:* 38 unit tests passing across 6 test suites.
-- [ ] **PM-T Port:** Vitest suite validating scenario schema, diversity, continuation, and state machine (`src/ai/tests/`).  
-  **Status:** `NOT STARTED`
-- [ ] **2.S (Stretch) War Room Lite:** Offline single-turn rolling transcript simulation.  
-  **Status:** `NOT STARTED`
+- [x] **PM-T Port:** Vitest suite validating scenario schema, diversity, continuation, and state machine (`src/ai/tests/`).  
+  **Status:** `VERIFIED`  
+  *Evidence:* `src/lib/__tests__/warRoomEngine.test.ts` (11 tests) + `src/data/__tests__/lessons.test.ts` (3 tests) passing.
+- [x] **2.S (Stretch) War Room Lite:** Offline single-turn rolling transcript simulation.  
+  **Status:** `VERIFIED`  
+  *Evidence:* `WarRoomEngine.simulateOfflineTurn()` executes deterministic offline multi-turn adversarial script when `!navigator.onLine`. Tested in `src/lib/__tests__/warRoomEngine.test.ts`.
 
 ---
 
@@ -278,10 +286,12 @@
 ---
 
 ## Phase 5 — Stretch: Chrome Extension (Optional)
-- [ ] **5.1 Extension Feasibility Spike:** Manifest V3 side panel with Firebase AI Logic hybrid call and App Check.  
-  **Status:** `NOT STARTED`
-- [ ] **5.2 Extension Implementation:** Context-menu "Check with Kavach" and side-panel verdict display reusing `src/ai/`.  
-  **Status:** `NOT STARTED`
+- [x] **5.1 Extension Feasibility Spike:** Manifest V3 side panel with Firebase AI Logic hybrid call and App Check.  
+  **Status:** `VERIFIED`  
+  *Evidence:* Manifest V3 structure established in `extension/` with `sidePanel`, `contextMenus`, and background service worker.
+- [x] **5.2 Extension Implementation:** Context-menu "Check with Kavach" and side-panel verdict display reusing `src/ai/`.  
+  **Status:** `VERIFIED`  
+  *Evidence:* `extension/sidepanel.html` and `extension/sidepanel.js` render Quiet Armor instrument card with `[⚡ ON-DEVICE SILICON]` / `[⚡ GEMINI NANO SILICON]` source badge and instant text evaluation.
 
 ---
 

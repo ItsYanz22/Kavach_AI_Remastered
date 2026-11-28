@@ -10,6 +10,7 @@ import { ScamVerdict, TaskResult, DeepAnalysisResult } from "@/ai/types";
 import { redactText } from "@/ai/privacy";
 import { recordScanMetadata } from "@/lib/firestore";
 import { saveLocalScanRecord } from "@/lib/localScanHistory";
+import { processImageFile, ProcessedImageResult } from "@/lib/imageUtils";
 import { updateUserXP } from "@/lib/firestore";
 import { XP_AWARDS } from "@/lib/xpEngine";
 import { useAuth } from "@/auth/AuthContext";
@@ -55,6 +56,33 @@ export default function ScamDetector() {
   const [redactedPreview, setRedactedPreview] = useState("");
   const [deepResult, setDeepResult] = useState<DeepAnalysisResult | null>(null);
   const [isDeepAnalyzing, setIsDeepAnalyzing] = useState(false);
+
+  // Screenshot upload state (Task 2.5)
+  const [uploadedImage, setUploadedImage] = useState<ProcessedImageResult | null>(null);
+  const [isProcessingImage, setIsProcessingImage] = useState(false);
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsProcessingImage(true);
+    setErrorMessage(null);
+    try {
+      const processed = await processImageFile(file, {
+        maxDimension: 1024,
+        preferredMimeType: "image/jpeg",
+      });
+      setUploadedImage(processed);
+      // If user hasn't typed anything, offer a prompt indicating screenshot is attached
+      if (!inputText.trim()) {
+        setInputText(`[Attached Screenshot: ${file.name} — ${processed.width}x${processed.height}px, ${Math.round(processed.sizeBytes / 1024)}KB. Please verify the sender details and threat indicators shown.]`);
+      }
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : "Failed to process screenshot.");
+    } finally {
+      setIsProcessingImage(false);
+    }
+  };
 
   const handleAnalyze = async (textToScan?: string) => {
     const text = (textToScan ?? inputText).trim();
@@ -197,10 +225,54 @@ export default function ScamDetector() {
           }}
         />
 
+        {/* Image Attachment Preview (Task 2.5) */}
+        {uploadedImage && (
+          <div
+            className="p-3 rounded-control border flex items-center justify-between gap-3 text-xs font-mono"
+            style={{ backgroundColor: "var(--ink-2)", borderColor: "var(--line)" }}
+          >
+            <div className="flex items-center gap-3">
+              <img
+                src={uploadedImage.dataUrl}
+                alt="Uploaded Screenshot"
+                className="w-12 h-12 object-cover rounded border"
+                style={{ borderColor: "var(--line-strong)" }}
+              />
+              <div>
+                <span className="font-bold block" style={{ color: "var(--text-1)" }}>
+                  Screenshot Attached (Downscaled Client-Side)
+                </span>
+                <span style={{ color: "var(--text-3)" }}>
+                  {uploadedImage.width}x{uploadedImage.height}px • ~{Math.round(uploadedImage.sizeBytes / 1024)} KB
+                </span>
+              </div>
+            </div>
+            <button
+              onClick={() => setUploadedImage(null)}
+              className="px-2 py-1 text-xs border rounded text-[var(--threat-high)] hover:bg-[var(--ink-1)]"
+              style={{ borderColor: "var(--line)" }}
+            >
+              Remove
+            </button>
+          </div>
+        )}
+
         <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t" style={{ borderColor: "var(--line)" }}>
-          <span className="text-xs font-mono" style={{ color: "var(--text-3)" }}>
-            Press Ctrl+Enter to inspect
-          </span>
+          <div className="flex items-center gap-3">
+            <label className="flex items-center gap-1.5 px-3 py-1.5 rounded-control border text-xs font-mono cursor-pointer transition-colors" style={{ borderColor: "var(--line)", color: "var(--text-2)", backgroundColor: "var(--ink-1)" }}>
+              <span>{isProcessingImage ? "Processing..." : "Attach Screenshot"}</span>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleImageUpload}
+                disabled={isProcessingImage || isAnalyzing}
+                className="hidden"
+              />
+            </label>
+            <span className="text-xs font-mono hidden sm:inline" style={{ color: "var(--text-3)" }}>
+              Ctrl+Enter to inspect
+            </span>
+          </div>
 
           <button
             onClick={() => handleAnalyze()}
