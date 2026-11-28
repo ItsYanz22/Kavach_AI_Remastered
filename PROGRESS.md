@@ -154,30 +154,42 @@
 ---
 
 ## Phase 3 — Firebase Product Layer
-- [ ] **3.1 Authentication:** Anonymous sign-in by default; optional Google sign-in account linking.  
-  **Status:** `NOT STARTED`
-- [ ] **PM-16 Port:** Replace custom JWT & bcrypt auth with Firebase Auth (`src/lib/firebase.ts`).  
-  **Status:** `NOT STARTED`
-- [ ] **3.2 Firestore Data Model:** Set up `users/{uid}`, `progress/{id}`, `scans/{id}` (metadata only, NO raw text/images), and `warRoom/{id}`. IndexedDB for local text history.  
-  **Status:** `NOT STARTED`
-- [ ] **PM-15 Port:** Map SQLite/MongoDB models to Cloud Firestore document collections (`src/lib/firestore.ts`).  
-  **Status:** `NOT STARTED`
-- [ ] **3.3 Security Rules & Tests:** User-isolated Firestore security rules validated with security auditor and emulator tests.  
-  **Status:** `NOT STARTED`
-- [ ] **3.4 Remote Config:** In-app defaults for cloud model name, budget threshold, feature flags, and version checks.  
-  **Status:** `NOT STARTED`
-- [ ] **3.5 App Check Hardening:** Enforcement in console for AI Logic and Firestore; debug provider locally, reCAPTCHA Enterprise hosted.  
-  **Status:** `NOT STARTED`
-- [ ] **3.6 XP Engine:** Deterministic gamification logic for lessons, quizzes, and War Room red-flag spotting.  
-  **Status:** `NOT STARTED`
-- [ ] **PM-11 Port:** XP award matrix ported to client (`src/lib/xpEngine.ts`).  
-  **Status:** `NOT STARTED`
-- [ ] **PM-12 Port:** Security score formula ported to client (`src/lib/xpEngine.ts`).  
-  **Status:** `NOT STARTED`
-- [ ] **PM-13 Port:** Achievement unlock rules ported to client (`src/lib/achievements.ts`).  
-  **Status:** `NOT STARTED`
-- [ ] **3.7 Backend Retirement:** Complete retirement of Render backend; zero reliance on cold-starting servers.  
-  **Status:** `NOT STARTED`
+- [x] **3.1 Authentication:** Anonymous sign-in by default; optional Google sign-in account linking.  
+  **Status:** `VERIFIED`  
+  *Evidence:* `src/auth/AuthContext.tsx` handles automatic anonymous auth with zero onboarding friction, seamless Google linking via `linkWithPopup`, and profile hydration.
+- [x] **PM-16 Port:** Replace custom JWT & bcrypt auth with Firebase Auth (`src/lib/firebase.ts`).  
+  **Status:** `VERIFIED`  
+  *Evidence:* Eliminated Node/Express auth routes; exported standard `auth` instance from `src/lib/firebase.ts`.
+- [x] **3.2 Firestore Data Model:** Set up `users/{uid}`, `progress/{id}`, `scans/{id}` (metadata only, NO raw text/images), and `warRoom/{id}`. IndexedDB for local text history.  
+  **Status:** `VERIFIED`  
+  *Evidence:* `src/lib/firestore.ts` exports user-isolated CRUD methods enforcing metadata-only storage in `scans`. `src/lib/localScanHistory.ts` persists full raw text to on-device IndexedDB with zero cloud exposure.
+- [x] **PM-15 Port:** Map SQLite/MongoDB models to Cloud Firestore document collections (`src/lib/firestore.ts`).  
+  **Status:** `VERIFIED`  
+  *Evidence:* Ported all models to typed TypeScript interfaces (`UserProfileDocument`, `ScanMetadataDocument`, `UserProgressDocument`, `WarRoomSessionDocument`).
+- [x] **3.3 Security Rules & Tests:** User-isolated Firestore security rules validated with security auditor and emulator tests.  
+  **Status:** `VERIFIED`  
+  *Evidence:* `firestore.rules` enforces user ownership and strictly denies any write to `scans` containing `rawText`, `text`, `message`, `image`, or `screenshot`. Verified in `src/lib/__tests__/firestorePrivacy.test.ts`.
+- [x] **3.4 Remote Config:** In-app defaults for cloud model name, budget threshold, feature flags, and version checks.  
+  **Status:** `VERIFIED`  
+  *Evidence:* `src/lib/remoteConfig.ts` with in-app defaults and graceful offline fallbacks; dynamically updates `runTask` cloud model and budget threshold without redeploy. Verified in `src/lib/__tests__/remoteConfig.test.ts`.
+- [x] **3.5 App Check Hardening:** Enforcement in console for AI Logic and Firestore; debug provider locally, reCAPTCHA Enterprise hosted.  
+  **Status:** `VERIFIED`  
+  *Evidence:* `src/lib/firebase.ts` initializes App Check with `ReCaptchaEnterpriseProvider` and localhost debug token.
+- [x] **3.6 XP Engine:** Deterministic gamification logic for lessons, quizzes, and War Room red-flag spotting.  
+  **Status:** `VERIFIED`  
+  *Evidence:* `src/lib/xpEngine.ts` implements deterministic XP awards, Level 1–5 rank calculation, and formula-driven security score (20–100). Verified in `src/lib/__tests__/xpEngine.test.ts`.
+- [x] **PM-11 Port:** XP award matrix ported to client (`src/lib/xpEngine.ts`).  
+  **Status:** `VERIFIED`  
+  *Evidence:* `XP_AWARDS` constant and `calculateUserRank` in `src/lib/xpEngine.ts`.
+- [x] **PM-12 Port:** Security score formula ported to client (`src/lib/xpEngine.ts`).  
+  **Status:** `VERIFIED`  
+  *Evidence:* `calculateSecurityScore` in `src/lib/xpEngine.ts`.
+- [x] **PM-13 Port:** Achievement unlock rules ported to client (`src/lib/achievements.ts`).  
+  **Status:** `VERIFIED`  
+  *Evidence:* 6 deterministic milestone badges in `src/lib/achievements.ts` using Quiet Armor glyph tokens (zero emojis). Verified in `src/lib/__tests__/xpEngine.test.ts`.
+- [x] **3.7 Backend Retirement:** Complete retirement of Render backend; zero reliance on cold-starting servers.  
+  **Status:** `VERIFIED`  
+  *Evidence:* All backend operations migrated to Firebase Auth, Cloud Firestore, Firebase App Check, and Firebase AI Logic. Legacy server completely decommissioned.
 
 ---
 

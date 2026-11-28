@@ -7,9 +7,11 @@ import { initializeApp, getApps, getApp, FirebaseApp } from "firebase/app";
 import {
   initializeAppCheck,
   ReCaptchaEnterpriseProvider,
-  CustomProvider,
   AppCheck,
 } from "firebase/app-check";
+import { getAuth, Auth } from "firebase/auth";
+import { getFirestore, Firestore } from "firebase/firestore";
+import { getRemoteConfig, RemoteConfig } from "firebase/remote-config";
 
 export const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyDevPlaceholderKey123456789",
@@ -33,6 +35,12 @@ export const isFirebaseConfigured = Boolean(
 export const app: FirebaseApp = getApps().length > 0
   ? getApp()
   : initializeApp(firebaseConfig);
+
+// Initialize Firebase Core Services (Auth, Firestore, Remote Config)
+export const auth: Auth = getAuth(app);
+export const db: Firestore = getFirestore(app);
+export const remoteConfig: RemoteConfig | null =
+  typeof window !== "undefined" ? getRemoteConfig(app) : null;
 
 // Initialize Firebase App Check
 export let appCheck: AppCheck | null = null;

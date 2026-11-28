@@ -1,0 +1,48 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // User Profile Document
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+
+      // User Lesson Progress
+      match /progress/{progressId} {
+        allow read, write: if isOwner(userId);
+      }
+
+      // User Scan Records (METADATA ONLY - Privacy Enforced)
+      match /scans/{scanId} {
+        allow read: if isOwner(userId);
+        
+        // Ensure NO raw user text or images can ever be persisted to Firestore
+        allow create, update: if isOwner(userId)
+          && !(request.resource.data.keys().hasAny([
+              'rawText', 'text', 'message', 'image', 'imageData', 'screenshot', 'raw_text'
+            ]))
+          && request.resource.data.riskLevel in ['safe', 'suspicious', 'scam']
+          && request.resource.data.latencyMs is number
+          && request.resource.data.characterCount is number;
+      }
+
+      // User War Room Simulation Sessions
+      match /warRoom/{sessionId} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+
+    // Default deny for all other collections
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

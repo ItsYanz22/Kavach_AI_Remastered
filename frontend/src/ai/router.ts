@@ -19,6 +19,7 @@ import {
 } from "firebase/ai";
 import { ai } from "@/ai/client";
 import { checkOnDeviceAvailability } from "@/ai/deviceModel";
+import { getKavachConfig } from "@/lib/remoteConfig";
 import { isWithinDeviceBudget, estimateTokens } from "./budget";
 import { redactText } from "./privacy";
 import { executeUrlCheck } from "./urlAnalyzer";
@@ -110,6 +111,9 @@ export async function runTask<T = any>(
 ): Promise<TaskResult<T>> {
   const startTime = performance.now();
   const isOnline = typeof navigator !== "undefined" ? navigator.onLine : true;
+  const config = getKavachConfig();
+  const cloudModel = config.cloudModelName;
+  const budgetLimit = config.onDeviceBudgetThreshold;
 
   // -------------------------------------------------------------
   // TASK 1: urlCheck (Pure-code lexical + optional on-device explanation)
@@ -147,11 +151,13 @@ export async function runTask<T = any>(
     const rawText = typeof input === "string" ? input : input?.text || "";
     const redaction = redactText(rawText);
 
-    const model = getCachedModel("deep_analysis_cloud", () =>
+    console.debug(`[Router] Using cloud model '${cloudModel}' for task 'deepAnalysis' (Remote Config)`);
+
+    const model = getCachedModel(`deep_analysis_cloud_${cloudModel}`, () =>
       getGenerativeModel(ai, {
         mode: InferenceMode.ONLY_IN_CLOUD,
         inCloudParams: {
-          model: "gemini-3.5-flash-lite",
+          model: cloudModel,
           systemInstruction: DEEP_ANALYSIS_SYSTEM_PROMPT,
           generationConfig: {
             responseMimeType: "application/json",
@@ -184,7 +190,7 @@ export async function runTask<T = any>(
   // -------------------------------------------------------------
   if (taskName === "scamVerdictText") {
     const rawText = typeof input === "string" ? input : input?.text || "";
-    const budget = estimateTokens(rawText);
+    const budget = estimateTokens(rawText, budgetLimit);
     const availability = await checkOnDeviceAvailability();
 
     let targetMode: InferenceMode = InferenceMode.PREFER_ON_DEVICE;
@@ -233,12 +239,16 @@ export async function runTask<T = any>(
       });
     }
 
-    const cacheKey = `scam_verdict_${targetMode}`;
+    if (willFallbackToCloud) {
+      console.debug(`[Router] Using cloud model '${cloudModel}' for task 'scamVerdictText' (Remote Config)`);
+    }
+
+    const cacheKey = `scam_verdict_${targetMode}_${cloudModel}`;
     const model = getCachedModel(cacheKey, () =>
       getGenerativeModel(ai, {
         mode: targetMode,
         inCloudParams: {
-          model: "gemini-3.5-flash-lite",
+          model: cloudModel,
           systemInstruction: SCAM_VERDICT_SYSTEM_PROMPT,
           generationConfig: {
             responseMimeType: "application/json",
@@ -296,11 +306,11 @@ export async function runTask<T = any>(
       goal: scenario?.conversation_goal || "Elicit credentials",
     });
 
-    const model = getCachedModel("war_room_chat", () =>
+    const model = getCachedModel(`war_room_chat_${cloudModel}`, () =>
       getGenerativeModel(ai, {
         mode: InferenceMode.ONLY_IN_CLOUD,
         inCloudParams: {
-          model: "gemini-3.5-flash-lite",
+          model: cloudModel,
           systemInstruction: systemPrompt,
         },
       })
@@ -370,11 +380,11 @@ export async function runTask<T = any>(
     const lessonText = typeof input === "string" ? input : input?.lessonText || "";
     const moduleId = input?.moduleId || "general";
 
-    const model = getCachedModel("learning_quiz", () =>
+    const model = getCachedModel(`learning_quiz_${cloudModel}`, () =>
       getGenerativeModel(ai, {
         mode: InferenceMode.PREFER_ON_DEVICE,
         inCloudParams: {
-          model: "gemini-3.5-flash-lite",
+          model: cloudModel,
           systemInstruction: QUIZ_GEN_SYSTEM_PROMPT,
           generationConfig: {
             responseMimeType: "application/json",

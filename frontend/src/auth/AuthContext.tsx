@@ -1,116 +1,190 @@
 /**
- * Authentication context for Kavach AI Remastered.
- * Zero-friction auth: Provides immediate session without requiring an external backend server.
- * Supports local persistence and Firebase Auth readiness.
+ * Kavach AI Remastered - Firebase Authentication Context
+ * Phase 3 Task 1, PM-16 — Zero-friction anonymous sign-in with Google account upgrade.
  */
 
 import React, { createContext, useContext, useState, useEffect } from "react";
+import {
+  signInAnonymously,
+  onAuthStateChanged,
+  signOut,
+  GoogleAuthProvider,
+  signInWithPopup,
+  linkWithPopup,
+  User as FirebaseUser,
+} from "firebase/auth";
+import { auth, isFirebaseConfigured } from "@/lib/firebase";
+import { getOrCreateUserProfile, UserProfileDocument } from "@/lib/firestore";
+import { calculateUserRank, UserRankInfo } from "@/lib/xpEngine";
 
-export interface User {
-  id: string;
+export interface KavachUser {
+  uid: string;
   email: string;
   name: string;
-  level: string;
+  isAnonymous: boolean;
   xp: number;
+  level: string;
+  streak: number;
   security_score: number;
-  created_at: string;
+  rankInfo: UserRankInfo;
+  createdAt?: string;
 }
 
 interface AuthContextType {
-  user: User | null;
+  user: KavachUser | null;
+  firebaseUser: FirebaseUser | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<void>;
-  signup: (email: string, password: string, name: string) => Promise<void>;
-  logout: () => void;
-  getToken: () => string | null;
+  signInWithGoogle: () => Promise<void>;
+  logout: () => Promise<void>;
+  refreshProfile: () => Promise<void>;
 }
 
-const DEFAULT_GUEST_USER: User = {
-  id: "kavach_user_active",
-  email: "defender@kavach.ai",
-  name: "Cyber Defender",
-  level: "Beginner",
+const DEFAULT_ANONYMOUS_USER: KavachUser = {
+  uid: "kavach_anonymous_local",
+  email: "anonymous@kavach.internal",
+  name: "Anonymous Defender",
+  isAnonymous: true,
   xp: 150,
+  level: "Sentinel",
+  streak: 1,
   security_score: 92,
-  created_at: new Date().toISOString(),
+  rankInfo: calculateUserRank(150),
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(DEFAULT_GUEST_USER);
-  const [isLoading, setIsLoading] = useState(false);
+  const [user, setUser] = useState<KavachUser | null>(DEFAULT_ANONYMOUS_USER);
+  const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  const syncProfile = async (fbUser: FirebaseUser) => {
+    try {
+      const profile = await getOrCreateUserProfile(fbUser.uid, {
+        email: fbUser.email || undefined,
+        name: fbUser.displayName || undefined,
+        isAnonymous: fbUser.isAnonymous,
+      });
+
+      const rank = calculateUserRank(profile.xp);
+      setUser({
+        uid: fbUser.uid,
+        email: profile.email || "anonymous@kavach.internal",
+        name: profile.name,
+        isAnonymous: fbUser.isAnonymous,
+        xp: profile.xp,
+        level: rank.rankTitle,
+        streak: profile.streak || 1,
+        security_score: profile.security_score || 85,
+        rankInfo: rank,
+      });
+    } catch (err) {
+      console.warn("[Auth] Firestore profile sync failed, using session auth data:", err);
+      const rank = calculateUserRank(100);
+      setUser({
+        uid: fbUser.uid,
+        email: fbUser.email || "anonymous@kavach.internal",
+        name: fbUser.displayName || "Anonymous Defender",
+        isAnonymous: fbUser.isAnonymous,
+        xp: 100,
+        level: "Recruit",
+        streak: 1,
+        security_score: 80,
+        rankInfo: rank,
+      });
+    }
+  };
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem("kavach_user");
-      if (saved) {
-        setUser(JSON.parse(saved));
-      } else {
-        localStorage.setItem("kavach_user", JSON.stringify(DEFAULT_GUEST_USER));
-        localStorage.setItem("access_token", "kavach_local_active_session");
-      }
-    } catch {
-      setUser(DEFAULT_GUEST_USER);
+    if (!isFirebaseConfigured || typeof window === "undefined") {
+      setUser(DEFAULT_ANONYMOUS_USER);
+      setIsLoading(false);
+      return;
     }
+
+    const unsubscribe = onAuthStateChanged(auth, async (currentFirebaseUser) => {
+      if (currentFirebaseUser) {
+        setFirebaseUser(currentFirebaseUser);
+        await syncProfile(currentFirebaseUser);
+      } else {
+        // Zero-friction requirement: Automatically sign in anonymously on visit
+        try {
+          const cred = await signInAnonymously(auth);
+          setFirebaseUser(cred.user);
+          await syncProfile(cred.user);
+        } catch (anonErr) {
+          console.warn("[Auth] Anonymous sign-in failed, falling back to local guest:", anonErr);
+          setUser(DEFAULT_ANONYMOUS_USER);
+        }
+      }
+      setIsLoading(false);
+    });
+
+    return () => unsubscribe();
   }, []);
 
-  const login = async (email: string, _password: string) => {
+  const signInWithGoogle = async () => {
     setIsLoading(true);
-    // Instant local authentication - no cold-starting backend required
-    const loggedInUser: User = {
-      id: "kavach_user_" + Math.random().toString(36).substring(2, 9),
-      email: email || "defender@kavach.ai",
-      name: email.split("@")[0] || "Cyber Defender",
-      level: "Beginner",
-      xp: 150,
-      security_score: 90,
-      created_at: new Date().toISOString(),
-    };
-    localStorage.setItem("kavach_user", JSON.stringify(loggedInUser));
-    localStorage.setItem("access_token", "kavach_local_active_session");
-    setUser(loggedInUser);
-    setIsLoading(false);
+    const provider = new GoogleAuthProvider();
+
+    try {
+      if (auth.currentUser && auth.currentUser.isAnonymous) {
+        // Upgrade/link the existing anonymous user account
+        const cred = await linkWithPopup(auth.currentUser, provider);
+        setFirebaseUser(cred.user);
+        await syncProfile(cred.user);
+      } else {
+        const cred = await signInWithPopup(auth, provider);
+        setFirebaseUser(cred.user);
+        await syncProfile(cred.user);
+      }
+    } catch (err: any) {
+      // If credential collision, fallback to direct popup sign-in
+      if (err.code === "auth/credential-already-in-use") {
+        const cred = await signInWithPopup(auth, provider);
+        setFirebaseUser(cred.user);
+        await syncProfile(cred.user);
+      } else {
+        console.error("[Auth] Google sign-in failed:", err);
+        throw err;
+      }
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const signup = async (email: string, _password: string, name: string) => {
+  const logout = async () => {
     setIsLoading(true);
-    const newUser: User = {
-      id: "kavach_user_" + Math.random().toString(36).substring(2, 9),
-      email: email || "defender@kavach.ai",
-      name: name || "Cyber Defender",
-      level: "Beginner",
-      xp: 100,
-      security_score: 85,
-      created_at: new Date().toISOString(),
-    };
-    localStorage.setItem("kavach_user", JSON.stringify(newUser));
-    localStorage.setItem("access_token", "kavach_local_active_session");
-    setUser(newUser);
-    setIsLoading(false);
+    try {
+      await signOut(auth);
+      // Automatically re-authenticate anonymously so the app remains zero-friction
+      const cred = await signInAnonymously(auth);
+      setFirebaseUser(cred.user);
+      await syncProfile(cred.user);
+    } catch {
+      setUser(DEFAULT_ANONYMOUS_USER);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const logout = () => {
-    localStorage.removeItem("kavach_user");
-    localStorage.removeItem("access_token");
-    setUser(DEFAULT_GUEST_USER);
-  };
-
-  const getToken = () => {
-    return localStorage.getItem("access_token") || "kavach_local_active_session";
+  const refreshProfile = async () => {
+    if (firebaseUser) {
+      await syncProfile(firebaseUser);
+    }
   };
 
   return (
     <AuthContext.Provider
       value={{
         user,
-        isAuthenticated: true, // Always true to ensure zero-friction access
+        firebaseUser,
+        isAuthenticated: Boolean(user),
         isLoading,
-        login,
-        signup,
+        signInWithGoogle,
         logout,
-        getToken,
+        refreshProfile,
       }}
     >
       {children}
@@ -125,4 +199,3 @@ export const useAuth = () => {
   }
   return context;
 };
-export default AuthContext;
