@@ -21,6 +21,7 @@ const NotFound = lazy(() => import("@/pages/NotFound"));
 
 // Dev-only Design System Spec Page
 const DesignSystemPage = lazy(() => import("@/app/DesignSystemPage"));
+const EvalRunnerPage = lazy(() => import("@/pages/EvalRunnerPage"));
 
 const queryClient = new QueryClient();
 
@@ -59,6 +60,7 @@ const App = () => (
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/signup" element={<SignupPage />} />
                 <Route path="/design" element={<DesignSystemPage />} />
+                <Route path="/eval" element={<EvalRunnerPage />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>

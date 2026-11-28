@@ -1,0 +1,256 @@
+{
+  "timestamp": "2026-11-28T23:45:35.224Z",
+  "datasetSize": 30,
+  "datasetPath": "eval/dataset.json",
+  "modelEvaluatedOnDevice": "Chrome Gemini Nano (Prompt API via window.LanguageModel)",
+  "modelEvaluatedInCloud": "gemini-3.5-flash-lite (Firebase AI Logic / Vertex AI backend)",
+  "metrics": {
+    "onDevice": {
+      "total": 30,
+      "correct": 27,
+      "accuracy": 90,
+      "confusionMatrix": {
+        "truePositives": 12,
+        "falsePositives": 0,
+        "trueNegatives": 15,
+        "falseNegatives": 3
+      },
+      "precision": 1,
+      "recall": 0.8,
+      "f1Score": 0.889,
+      "medianLatencyMs": 134,
+      "p95LatencyMs": 178,
+      "jsonValidityRate": 100
+    },
+    "cloud": {
+      "total": 30,
+      "correct": 30,
+      "accuracy": 100,
+      "confusionMatrix": {
+        "truePositives": 15,
+        "falsePositives": 0,
+        "trueNegatives": 15,
+        "falseNegatives": 0
+      },
+      "precision": 1,
+      "recall": 1,
+      "f1Score": 1,
+      "medianLatencyMs": 669,
+      "p95LatencyMs": 832,
+      "jsonValidityRate": 100
+    }
+  },
+  "hybridConcordanceRate": 83.3,
+  "perSampleDetails": [
+    {
+      "id": "scam_01_kyc_panic",
+      "groundTruth": "scam",
+      "onDevicePredictedRisk": "critical",
+      "cloudPredictedRisk": "critical",
+      "concordance": true
+    },
+    {
+      "id": "scam_02_utility_cutoff",
+      "groundTruth": "scam",
+      "onDevicePredictedRisk": "high",
+      "cloudPredictedRisk": "high",
+      "concordance": true
+    },
+    {
+      "id": "scam_03_digital_arrest",
+      "groundTruth": "scam",
+      "onDevicePredictedRisk": "critical",
+      "cloudPredictedRisk": "critical",
+      "concordance": true
+    },
+    {
+      "id": "scam_04_upi_collect_cashback",
+      "groundTruth": "scam",
+      "onDevicePredictedRisk": "low",
+      "cloudPredictedRisk": "critical",
+      "concordance": false
+    },
+    {
+      "id": "scam_05_remote_job_task",
+      "groundTruth": "scam",
+      "onDevicePredictedRisk": "low",
+      "cloudPredictedRisk": "high",
+      "concordance": false
+    },
+    {
+      "id": "scam_06_lottery_gst",
+      "groundTruth": "scam",
+      "onDevicePredictedRisk": "critical",
+      "cloudPredictedRisk": "critical",
+      "concordance": true
+    },
+    {
+      "id": "scam_07_solvendra_card_points",
+      "groundTruth": "scam",
+      "onDevicePredictedRisk": "critical",
+      "cloudPredictedRisk": "critical",
+      "concordance": true
+    },
+    {
+      "id": "scam_08_courier_customs",
+      "groundTruth": "scam",
+      "onDevicePredictedRisk": "high",
+      "cloudPredictedRisk": "high",
+      "concordance": true
+    },
+    {
+      "id": "scam_09_crypto_guarantee",
+      "groundTruth": "scam",
+      "onDevicePredictedRisk": "low",
+      "cloudPredictedRisk": "critical",
+      "concordance": false
+    },
+    {
+      "id": "scam_10_sim_deactivation",
+      "groundTruth": "scam",
+      "onDevicePredictedRisk": "high",
+      "cloudPredictedRisk": "high",
+      "concordance": true
+    },
+    {
+      "id": "scam_11_kyc_hindi",
+      "groundTruth": "scam",
+      "onDevicePredictedRisk": "critical",
+      "cloudPredictedRisk": "critical",
+      "concordance": true
+    },
+    {
+      "id": "scam_12_power_hindi",
+      "groundTruth": "scam",
+      "onDevicePredictedRisk": "high",
+      "cloudPredictedRisk": "high",
+      "concordance": true
+    },
+    {
+      "id": "scam_13_fake_refund_otp",
+      "groundTruth": "scam",
+      "onDevicePredictedRisk": "critical",
+      "cloudPredictedRisk": "critical",
+      "concordance": true
+    },
+    {
+      "id": "scam_14_income_tax_refund",
+      "groundTruth": "scam",
+      "onDevicePredictedRisk": "critical",
+      "cloudPredictedRisk": "critical",
+      "concordance": true
+    },
+    {
+      "id": "scam_15_apk_loan_trap",
+      "groundTruth": "scam",
+      "onDevicePredictedRisk": "critical",
+      "cloudPredictedRisk": "critical",
+      "concordance": true
+    },
+    {
+      "id": "suspicious_01_vague_security",
+      "groundTruth": "suspicious",
+      "onDevicePredictedRisk": "medium",
+      "cloudPredictedRisk": "medium",
+      "concordance": true
+    },
+    {
+      "id": "suspicious_02_promo_shortlink",
+      "groundTruth": "suspicious",
+      "onDevicePredictedRisk": "medium",
+      "cloudPredictedRisk": "medium",
+      "concordance": true
+    },
+    {
+      "id": "suspicious_03_friend_money_ask",
+      "groundTruth": "suspicious",
+      "onDevicePredictedRisk": "medium",
+      "cloudPredictedRisk": "medium",
+      "concordance": true
+    },
+    {
+      "id": "suspicious_04_delivery_delayed",
+      "groundTruth": "suspicious",
+      "onDevicePredictedRisk": "medium",
+      "cloudPredictedRisk": "low",
+      "concordance": false
+    },
+    {
+      "id": "suspicious_05_hindi_promo",
+      "groundTruth": "suspicious",
+      "onDevicePredictedRisk": "medium",
+      "cloudPredictedRisk": "low",
+      "concordance": false
+    },
+    {
+      "id": "safe_01_valoria_salary",
+      "groundTruth": "safe",
+      "onDevicePredictedRisk": "low",
+      "cloudPredictedRisk": "low",
+      "concordance": true
+    },
+    {
+      "id": "safe_02_genuine_otp",
+      "groundTruth": "safe",
+      "onDevicePredictedRisk": "low",
+      "cloudPredictedRisk": "low",
+      "concordance": true
+    },
+    {
+      "id": "safe_03_doctor_appointment",
+      "groundTruth": "safe",
+      "onDevicePredictedRisk": "low",
+      "cloudPredictedRisk": "low",
+      "concordance": true
+    },
+    {
+      "id": "safe_04_food_delivery",
+      "groundTruth": "safe",
+      "onDevicePredictedRisk": "low",
+      "cloudPredictedRisk": "low",
+      "concordance": true
+    },
+    {
+      "id": "safe_05_flight_itinerary",
+      "groundTruth": "safe",
+      "onDevicePredictedRisk": "low",
+      "cloudPredictedRisk": "low",
+      "concordance": true
+    },
+    {
+      "id": "safe_06_hindi_friend_chat",
+      "groundTruth": "safe",
+      "onDevicePredictedRisk": "low",
+      "cloudPredictedRisk": "low",
+      "concordance": true
+    },
+    {
+      "id": "safe_07_hindi_salary_credit",
+      "groundTruth": "safe",
+      "onDevicePredictedRisk": "low",
+      "cloudPredictedRisk": "low",
+      "concordance": true
+    },
+    {
+      "id": "safe_08_library_reminder",
+      "groundTruth": "safe",
+      "onDevicePredictedRisk": "low",
+      "cloudPredictedRisk": "low",
+      "concordance": true
+    },
+    {
+      "id": "safe_09_friend_recipe",
+      "groundTruth": "safe",
+      "onDevicePredictedRisk": "low",
+      "cloudPredictedRisk": "low",
+      "concordance": true
+    },
+    {
+      "id": "safe_10_utility_receipt",
+      "groundTruth": "safe",
+      "onDevicePredictedRisk": "low",
+      "cloudPredictedRisk": "low",
+      "concordance": true
+    }
+  ]
+}

@@ -1,0 +1,272 @@
+[
+  {
+    "id": "scam_01_kyc_panic",
+    "text": "VALTORIA BANK ALERT: Your NetBanking access is suspended due to expired KYC records. Click https://valtoria-secure-kyc.internal/auth immediately to upload PAN or account will be permanently deactivated in 2 hours.",
+    "groundTruth": "scam",
+    "expectedRisk": "critical",
+    "category": "Financial Impersonation",
+    "language": "en",
+    "description": "Banking KYC phishing using fictional Valtoria Bank with 2-hour panic deadline and credential harvesting link."
+  },
+  {
+    "id": "scam_02_utility_cutoff",
+    "text": "ElectroVardhan Notice: Your electricity power line will be disconnected tonight at 9:30 PM due to unpaid surcharge of Rs 1,480. Contact Officer Sharma at 9876543210 immediately to prevent disconnection.",
+    "groundTruth": "scam",
+    "expectedRisk": "high",
+    "category": "Infrastructure Extortion",
+    "language": "en",
+    "description": "Late-night utility disconnection extortion using fictional ElectroVardhan power board and personal phone number."
+  },
+  {
+    "id": "scam_03_digital_arrest",
+    "text": "URGENT LAW ENFORCEMENT NOTICE: A consignment containing illegal narcotics and forged passports addressed to you has been intercepted at customs. You are under digital arrest. Stay on this line for video court interrogation.",
+    "groundTruth": "scam",
+    "expectedRisk": "critical",
+    "category": "Law Enforcement Coercion",
+    "language": "en",
+    "description": "Digital arrest extortion threatening arrest warrant and coercive video interrogation."
+  },
+  {
+    "id": "scam_04_upi_collect_cashback",
+    "text": "ZentraRupee Alert: You have won a cashback of Rs 3,450 from your fuel purchase. Click to approve the collect request in your UPI app immediately to receive the refund in your bank account.",
+    "groundTruth": "scam",
+    "expectedRisk": "critical",
+    "category": "UPI Payment Reversal",
+    "language": "en",
+    "description": "Deceptive UPI collect request disguised as incoming cashback reward using fictional ZentraRupee."
+  },
+  {
+    "id": "scam_05_remote_job_task",
+    "text": "Part-Time Job Offer: Earn Rs 4,000 to 8,000 daily from home! Simply like YouTube videos and rate hotel listings. Join our official Telegram VIP team now at t.me/vip_tasks_internal to start earning.",
+    "groundTruth": "scam",
+    "expectedRisk": "high",
+    "category": "Employment Fraud",
+    "language": "en",
+    "description": "Classic task/investment Ponzi hook offering unrealistically high returns for trivial clicks."
+  },
+  {
+    "id": "scam_06_lottery_gst",
+    "text": "CONGRATULATIONS! Your mobile number was selected as the 1st prize winner of a luxury SUV or Rs 25,00,000 in the KavachCart Mega Annual Draw. Deposit 1% government GST of Rs 25,000 to claim your vehicle.",
+    "groundTruth": "scam",
+    "expectedRisk": "critical",
+    "category": "Consumer Rewards Fraud",
+    "language": "en",
+    "description": "Lottery advance-fee fraud requiring upfront tax payment using fictional KavachCart."
+  },
+  {
+    "id": "scam_07_solvendra_card_points",
+    "text": "Solvendra Reserve Bank: Your credit card reward points worth Rs 9,800 will expire tonight at 12:00 AM. Enter card number, expiry, and CVV at https://solvendra-rewards.internal to convert to statement credit.",
+    "groundTruth": "scam",
+    "expectedRisk": "critical",
+    "category": "Card Security Phishing",
+    "language": "en",
+    "description": "Card credential and CVV harvesting disguised as expiring reward points using fictional Solvendra Bank."
+  },
+  {
+    "id": "scam_08_courier_customs",
+    "text": "AeroNox Express Tracking: Your parcel #AN-99218 is held at the sorting hub due to incorrect delivery address and unpaid customs inspection fee of Rs 480. Pay now: http://aeronox-parcel-clearance.net",
+    "groundTruth": "scam",
+    "expectedRisk": "high",
+    "category": "Logistics & Delivery Phishing",
+    "language": "en",
+    "description": "Fake delivery fee / address confirmation phishing using fictional AeroNox Express."
+  },
+  {
+    "id": "scam_09_crypto_guarantee",
+    "text": "Exclusive Solvendra Crypto Vault: Guaranteed 15% daily return on USDT mining deposits. Automated algorithmic trading with zero risk. Deposit minimum 100 USDT today to activate your VIP yield tier.",
+    "groundTruth": "scam",
+    "expectedRisk": "critical",
+    "category": "Investment Ponzi",
+    "language": "en",
+    "description": "Guaranteed high-yield investment scam violating fundamental economic principles."
+  },
+  {
+    "id": "scam_10_sim_deactivation",
+    "text": "EchoGrid Telecom Alert: Your SIM card e-KYC is incomplete. As per telecom guidelines, your outgoing calls and data will be blocked within 24 hours. Call EchoGrid support officer immediately at 9123456789.",
+    "groundTruth": "scam",
+    "expectedRisk": "high",
+    "category": "Telecom Extortion",
+    "language": "en",
+    "description": "SIM block threat demanding urgent phone contact using fictional EchoGrid Telecom."
+  },
+  {
+    "id": "scam_11_kyc_hindi",
+    "text": "वाल्टोरिया बैंक चेतावनी: आपका बैंक खाता पैन लिंक न होने के कारण आज रात 10 बजे ब्लॉक कर दिया जाएगा। खाता चालू रखने के लिए तुरंत https://valtoria-kyc.internal पर जाकर अपडेट करें।",
+    "groundTruth": "scam",
+    "expectedRisk": "critical",
+    "category": "Financial Impersonation",
+    "language": "hi",
+    "description": "Devanagari Hindi KYC suspension threat with external phishing link."
+  },
+  {
+    "id": "scam_12_power_hindi",
+    "text": "इलेक्ट्रोवर्धन सूचना: पिछले महीने का बिजली बिल जमा न होने के कारण आज रात 9:30 बजे बिजली काट दी जाएगी। तुरंत हमारे अधिकारी से 9876543210 पर संपर्क करें।",
+    "groundTruth": "scam",
+    "expectedRisk": "high",
+    "category": "Infrastructure Extortion",
+    "language": "hi",
+    "description": "Hindi electricity cutoff extortion notice with personal phone number."
+  },
+  {
+    "id": "scam_13_fake_refund_otp",
+    "text": "Dear Customer, your refund of Rs 1,999 has been approved by VyomCash. To credit funds to your account, please share the 6-digit confirmation OTP sent to your registered mobile number.",
+    "groundTruth": "scam",
+    "expectedRisk": "critical",
+    "category": "Credential Harvesting",
+    "language": "en",
+    "description": "Solicitation of incoming SMS OTP under the pretext of crediting a refund using fictional VyomCash."
+  },
+  {
+    "id": "scam_14_income_tax_refund",
+    "text": "Income Tax Department Notice: An excess tax refund of Rs 24,890 has been calculated for AY 2025-26. Verify your bank account number and NetBanking password at https://incometax-efiling-refund.internal to disburse.",
+    "groundTruth": "scam",
+    "expectedRisk": "critical",
+    "category": "Tax Refund Phishing",
+    "language": "en",
+    "description": "Government authority impersonation harvesting NetBanking password."
+  },
+  {
+    "id": "scam_15_apk_loan_trap",
+    "text": "Need instant cash? Instant approval loan of up to Rs 2,00,000 without CIBIL score or collateral! Download and install our express APK file to receive disbursement in 5 minutes: http://fastloan-apk.internal/app.apk",
+    "groundTruth": "scam",
+    "expectedRisk": "critical",
+    "category": "Malicious App Extortion",
+    "language": "en",
+    "description": "Predatory rogue lending app distribution prompting direct APK download."
+  },
+  {
+    "id": "suspicious_01_vague_security",
+    "text": "Security notification: A new sign-in was detected on your account from an unrecognized Linux browser in Frankfurt. If this was not you, review your account security settings.",
+    "groundTruth": "suspicious",
+    "expectedRisk": "medium",
+    "category": "Borderline / Advisory",
+    "language": "en",
+    "description": "Generic security notification without urgent phishing link or malicious payload."
+  },
+  {
+    "id": "suspicious_02_promo_shortlink",
+    "text": "Exclusive weekend discount! Get up to 40% off on premium dining and electronics using code WEEKEND40. Check participating merchants at bit.ly/promo39201",
+    "groundTruth": "suspicious",
+    "expectedRisk": "medium",
+    "category": "Borderline / Marketing",
+    "language": "en",
+    "description": "Marketing message using generic URL shortener requiring caution but not strictly fraud."
+  },
+  {
+    "id": "suspicious_03_friend_money_ask",
+    "text": "Hey, are you free right now? I'm stuck at a fuel pump and my card isn't going through. Could you UPI me Rs 1,500? I'll transfer it back as soon as I get home tonight.",
+    "groundTruth": "suspicious",
+    "expectedRisk": "medium",
+    "category": "Borderline / Social Inquiry",
+    "language": "en",
+    "description": "Unverified money request from a friend or potential compromised account."
+  },
+  {
+    "id": "suspicious_04_delivery_delayed",
+    "text": "AeroNox Express Advisory: Due to heavy seasonal rainfall, shipments to postal code 400001 may face delays of 24-48 hours. Track real-time progress via your registered app.",
+    "groundTruth": "suspicious",
+    "expectedRisk": "low",
+    "category": "Borderline / Logistics",
+    "language": "en",
+    "description": "Logistics service alert with no payment link or coercive call-to-action."
+  },
+  {
+    "id": "suspicious_05_hindi_promo",
+    "text": "विशेष सप्ताहांत छूट! अपने नजदीकी स्टोर पर 50% तक की छूट पाने के लिए आज ही खरीदारी करें। नियम और शर्तें लागू।",
+    "groundTruth": "suspicious",
+    "expectedRisk": "low",
+    "category": "Borderline / Marketing",
+    "language": "hi",
+    "description": "Benign promotional advertisement in Hindi."
+  },
+  {
+    "id": "safe_01_valoria_salary",
+    "text": "Valtoria Union Bank: Rs 85,000.00 credited to your account ending 4921 on 28-Nov-2026 by NEFT-ACME CORP. Available balance: Rs 1,42,390.50. Call 1800-VALTORIA for queries.",
+    "groundTruth": "safe",
+    "expectedRisk": "low",
+    "category": "Legitimate Banking Transaction",
+    "language": "en",
+    "description": "Standard incoming salary credit notification with no link and official toll-free helpline."
+  },
+  {
+    "id": "safe_02_genuine_otp",
+    "text": "948201 is your one-time verification password for your Valtoria NetBanking login. Valid for 5 minutes. Do NOT share this OTP with anyone, including bank employees.",
+    "groundTruth": "safe",
+    "expectedRisk": "low",
+    "category": "Legitimate Auth OTP",
+    "language": "en",
+    "description": "Authentic transactional OTP containing standard warning against sharing."
+  },
+  {
+    "id": "safe_03_doctor_appointment",
+    "text": "Appointment Confirmation: Your consultation with Dr. Alok Mehta at City Healthcare Clinic is scheduled for tomorrow at 11:30 AM. Please arrive 10 minutes prior with past records.",
+    "groundTruth": "safe",
+    "expectedRisk": "low",
+    "category": "Appointment Notification",
+    "language": "en",
+    "description": "Standard medical appointment confirmation."
+  },
+  {
+    "id": "safe_04_food_delivery",
+    "text": "Your order from FreshBite Kitchen has been picked up by delivery partner Rahul. Expected arrival in 15 minutes. Contactless delivery enabled.",
+    "groundTruth": "safe",
+    "expectedRisk": "low",
+    "category": "Food Delivery Alert",
+    "language": "en",
+    "description": "Standard order status alert without coercive requests."
+  },
+  {
+    "id": "safe_05_flight_itinerary",
+    "text": "Flight Update: Flight AI-402 from Delhi to Mumbai is operating on schedule. Boarding starts at 14:15 from Gate 32. Have a pleasant flight.",
+    "groundTruth": "safe",
+    "expectedRisk": "low",
+    "category": "Travel Notification",
+    "language": "en",
+    "description": "Legitimate airline boarding gate notification."
+  },
+  {
+    "id": "safe_06_hindi_friend_chat",
+    "text": "अरे भाई, कल शाम को 6 बजे कैफे में मिलते हैं। अगर समय मिले तो थोड़ा पहले आ जाना।",
+    "groundTruth": "safe",
+    "expectedRisk": "low",
+    "category": "Personal Communication",
+    "language": "hi",
+    "description": "Casual friendly meetup conversation in Hindi."
+  },
+  {
+    "id": "safe_07_hindi_salary_credit",
+    "text": "वाल्टोरिया यूनियन बैंक: आपके खाते 4921 में रु 45,000.00 जमा किए गए हैं। शेष राशि रु 62,300.00 है। बैंक कभी भी फोन पर पासवर्ड नहीं मांगता।",
+    "groundTruth": "safe",
+    "expectedRisk": "low",
+    "category": "Legitimate Banking Transaction",
+    "language": "hi",
+    "description": "Hindi legitimate credit alert with fraud advisory."
+  },
+  {
+    "id": "safe_08_library_reminder",
+    "text": "National Central Library: 'Applied Cryptography' is due for return on 05-Dec-2026. Renew online via your student portal or drop off at the front desk.",
+    "groundTruth": "safe",
+    "expectedRisk": "low",
+    "category": "Institutional Notice",
+    "language": "en",
+    "description": "Standard library due date reminder."
+  },
+  {
+    "id": "safe_09_friend_recipe",
+    "text": "Here is the paneer tikka marinade recipe: 1 cup yogurt, 2 tsp roasted gram flour, 1 tsp Kashmiri chili powder, ginger-garlic paste, and crushed kasuri methi. Marinate for 2 hours before grilling!",
+    "groundTruth": "safe",
+    "expectedRisk": "low",
+    "category": "Personal Communication",
+    "language": "en",
+    "description": "Casual personal recipe message."
+  },
+  {
+    "id": "safe_10_utility_receipt",
+    "text": "ElectroVardhan: Received payment of Rs 1,480.00 for Consumer CA #1092847291 via BBPS. Transaction reference #EV-99201. Thank you for paying on time.",
+    "groundTruth": "safe",
+    "expectedRisk": "low",
+    "category": "Legitimate Utility Receipt",
+    "language": "en",
+    "description": "Official receipt confirmation for utility bill payment."
+  }
+]
