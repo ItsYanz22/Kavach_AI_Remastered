@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import AppLayout from "@/components/AppLayout";
+import { AppShell } from "@/app/AppShell";
 import { AuthProvider } from "@/auth/AuthContext";
 
 // Lazy-loaded routes for code-splitting per target architecture
@@ -41,24 +41,28 @@ const App = () => (
       <AuthProvider>
         <Sonner />
         <BrowserRouter>
-          <AppLayout>
+          <AppShell>
             <Suspense fallback={<LoadingFallback />}>
               <Routes>
                 <Route path="/" element={<HomePage />} />
+                <Route path="/detector" element={<ScamDetector />} />
+                <Route path="/scam-detector" element={<ScamDetector />} />
+                <Route path="/url-check" element={<AnalysisPage />} />
+                <Route path="/analysis" element={<AnalysisPage />} />
+                <Route path="/war-room" element={<WarRoom />} />
+                <Route path="/learning" element={<LearningModulesPage />} />
+                <Route path="/progress" element={<DashboardPage />} />
+                <Route path="/dashboard" element={<DashboardPage />} />
+                <Route path="/settings" element={<DefensePage />} />
+                <Route path="/defense" element={<DefensePage />} />
                 <Route path="/spike" element={<SpikePage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/signup" element={<SignupPage />} />
-                <Route path="/war-room" element={<WarRoom />} />
-                <Route path="/analysis" element={<AnalysisPage />} />
-                <Route path="/defense" element={<DefensePage />} />
-                <Route path="/scam-detector" element={<ScamDetector />} />
-                <Route path="/dashboard" element={<DashboardPage />} />
-                <Route path="/learning" element={<LearningModulesPage />} />
                 <Route path="/design" element={<DesignSystemPage />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>
-          </AppLayout>
+          </AppShell>
         </BrowserRouter>
       </AuthProvider>
     </TooltipProvider>

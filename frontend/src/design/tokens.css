@@ -69,3 +69,49 @@
   --ring: 183 72% 59%;             /* #50D8DF */
   --radius: 0.625rem;              /* 10px */
 }
+
+/* =====================================================================
+   Quiet Armor Motion System Keyframes & Utilities
+   ===================================================================== */
+
+@keyframes sweep {
+  0% {
+    top: 0%;
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    top: 100%;
+    opacity: 0;
+  }
+}
+
+.animate-sweep {
+  animation: sweep 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes pulse-signal {
+  0%, 100% {
+    border-color: var(--line);
+  }
+  50% {
+    border-color: var(--signal-border);
+  }
+}
+
+.animate-pulse-signal {
+  animation: pulse-signal 2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-sweep,
+  .animate-pulse-signal {
+    animation: none !important;
+  }
+}
+

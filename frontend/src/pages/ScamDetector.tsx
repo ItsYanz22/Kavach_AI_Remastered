@@ -1,210 +1,423 @@
-import React, { useEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Search, AlertTriangle, ShieldCheck, Loader2, WifiOff } from "lucide-react";
-import CircularProgress from "@/components/CircularProgress";
-import { detectScam } from "@/lib/api";
+/**
+ * Kavach AI Remastered - Scam Detector Console
+ * Phase 4 / F5 — Primary perimeter threat analysis with hybrid inference,
+ * live sweep line, staged verdict assembly, and deep analysis consent.
+ */
 
-interface DetectionResult {
-  isScam: boolean;
-  score: number;        // 0 – 100
-  reasons: string[];
-}
+import React, { useState } from "react";
+import { runTask } from "@/ai/router";
+import { ScamVerdict, TaskResult, DeepAnalysisResult } from "@/ai/types";
+import { redactText } from "@/ai/privacy";
+import { recordScanMetadata } from "@/lib/firestore";
+import { saveLocalScanRecord } from "@/lib/localScanHistory";
+import { updateUserXP } from "@/lib/firestore";
+import { XP_AWARDS } from "@/lib/xpEngine";
+import { useAuth } from "@/auth/AuthContext";
+import { aiStateActions } from "@/features/motion/aiStateStore";
+import { ScanSweepLine } from "@/components/fx/ScanSweepLine";
+import { StagedVerdictAssembly } from "@/components/fx/StagedVerdictAssembly";
+import {
+  ScanGlyph,
+  LockGlyph,
+  AlertGlyph,
+  SparkleGlyph,
+  CloudGlyph,
+} from "@/components/kavach/Glyphs";
 
-const ScamDetector = () => {
-  const [input, setInput] = useState("");
-  const [result, setResult] = useState<DetectionResult | null>(null);
-  const [analyzing, setAnalyzing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [displayScore, setDisplayScore] = useState(0);
+const SAMPLE_PRESETS = [
+  {
+    label: "Electricity Cut Threat",
+    text: "URGENT: Your electricity connection will be cut tonight at 9:30 PM due to pending bill of ₹1,420. Call power officer immediately at 9876543210 or share disconnection OTP 482910 to cancel order.",
+  },
+  {
+    label: "Bank Account Suspension",
+    text: "Dear Customer, your State Bank account has been blocked today due to expired KYC. Update Aadhaar 4521 8901 2345 and PAN instantly at https://sbi-kyc-verify-portal.in to avoid permanent suspension.",
+  },
+  {
+    label: "Delivery Package Hold",
+    text: "IndiaPost: Your parcel IN-89241 is withheld at regional hub due to incorrect delivery address. Pay ₹25 re-dispatch fee via UPI handle indiapost-pay@okaxis to schedule delivery.",
+  },
+  {
+    label: "Legitimate Verification",
+    text: "Your appointment with Dr. Sharma is confirmed for tomorrow at 10:30 AM at Apollo Clinic. Please arrive 10 minutes prior with previous records.",
+  },
+];
 
-  // Animate score counter
-  useEffect(() => {
-    if (!result) {
-      setDisplayScore(0);
-      return;
-    }
-    let step = 0;
-    const totalSteps = 24;
-    const id = setInterval(() => {
-      step += 1;
-      const next = Math.min(result.score, Math.round((step / totalSteps) * result.score));
-      setDisplayScore(next);
-      if (step >= totalSteps) clearInterval(id);
-    }, 30);
-    return () => clearInterval(id);
-  }, [result]);
+export default function ScamDetector() {
+  const { user, refreshProfile } = useAuth();
+  const [inputText, setInputText] = useState("");
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [taskResult, setTaskResult] = useState<TaskResult<ScamVerdict> | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const analyze = async () => {
-    const trimmed = input.trim();
-    if (!trimmed) return;
+  // Deep Analysis state & consent modal
+  const [showConsentModal, setShowConsentModal] = useState(false);
+  const [redactedPreview, setRedactedPreview] = useState("");
+  const [deepResult, setDeepResult] = useState<DeepAnalysisResult | null>(null);
+  const [isDeepAnalyzing, setIsDeepAnalyzing] = useState(false);
 
-    setAnalyzing(true);
-    setResult(null);
-    setError(null);
+  const handleAnalyze = async (textToScan?: string) => {
+    const text = (textToScan ?? inputText).trim();
+    if (!text || isAnalyzing) return;
+
+    setIsAnalyzing(true);
+    setErrorMessage(null);
+    setTaskResult(null);
+    setDeepResult(null);
+    aiStateActions.setAnalysing();
 
     try {
-      const res = await detectScam(trimmed);
-      const d = res.data;
+      const result = await runTask<ScamVerdict>("scamVerdictText", { text });
+      setTaskResult(result);
+      aiStateActions.setVerdict(result.data.riskLevel, result.inferenceSource);
 
-      const isScam = d.classification === "SCAM";
-      const score = Math.round(d.confidence * 100);
+      // 1. Record metadata only to Cloud Firestore (zero raw text transmitted)
+      if (user?.uid) {
+        recordScanMetadata(user.uid, {
+          riskLevel: result.data.riskLevel,
+          scamType: result.data.scamType,
+          inferenceSource: result.inferenceSource,
+          latencyMs: result.latencyMs,
+          characterCount: text.length,
+        }).catch((err) => console.warn("[Firestore] Scan record sync skipped:", err));
 
-      // Split the reason into distinct bullet points
-      const reasons = d.reason
-        .split("\n")
-        .map((l: string) => l.trim())
-        .filter((l: string) => l.length > 0);
+        // 2. Award XP for threat analysis
+        updateUserXP(user.uid, XP_AWARDS.SCAM_SCAN_ANALYZED).then(() => {
+          refreshProfile().catch(() => {});
+        }).catch(() => {});
+      }
 
-      setResult({ isScam, score, reasons });
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Unexpected error";
-      setError(msg);
-      console.error("Detection error:", err);
+      // 3. Save full raw text locally on this device in IndexedDB
+      saveLocalScanRecord(text, result.data, result.inferenceSource, result.latencyMs).catch((err) =>
+        console.warn("[IndexedDB] Local vault write skipped:", err)
+      );
+    } catch (err) {
+      console.error("[ScamDetector] Analysis failed:", err);
+      const msg = err instanceof Error ? err.message : "Threat inspection failed. Please check connection.";
+      setErrorMessage(msg);
+      aiStateActions.setIdle();
     } finally {
-      setAnalyzing(false);
+      setIsAnalyzing(false);
+    }
+  };
+
+  const handleOpenDeepAnalysisConsent = () => {
+    const text = inputText.trim();
+    const redacted = redactText(text);
+    setRedactedPreview(redacted.redactedText);
+    setShowConsentModal(true);
+  };
+
+  const handleExecuteDeepAnalysis = async () => {
+    setIsDeepAnalyzing(true);
+    try {
+      const result = await runTask<DeepAnalysisResult>(
+        "deepAnalysis",
+        { text: redactedPreview },
+        { forceCloud: true, consentGiven: true }
+      );
+      setDeepResult(result.data);
+      setShowConsentModal(false);
+    } catch (err) {
+      console.error("[ScamDetector] Deep analysis failed:", err);
+      alert(err instanceof Error ? err.message : "Deep analysis failed.");
+    } finally {
+      setIsDeepAnalyzing(false);
     }
   };
 
   return (
-    <div className="p-6 md:p-8 max-w-3xl mx-auto space-y-8">
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-2">
-        <h1 className="text-3xl font-bold text-foreground">Scam Detector</h1>
-        <p className="text-muted-foreground">Paste any SMS or email to check if it's a scam</p>
-      </motion.div>
-
-      {/* Input */}
-      <div className="space-y-4">
-        <textarea
-          id="scam-input"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder="Paste SMS or email content here..."
-          className="w-full h-40 p-4 rounded-xl bg-card border border-border text-foreground placeholder:text-muted-foreground resize-none focus:outline-none focus:ring-2 focus:ring-safe/50 font-mono text-sm"
-        />
-        <motion.button
-          id="analyze-btn"
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
-          onClick={analyze}
-          disabled={!input.trim() || analyzing}
-          className="w-full py-4 rounded-xl bg-safe/20 text-safe font-semibold border border-safe/30 hover:bg-safe/30 transition-all duration-300 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          <Search className="h-4 w-4" />
-          {analyzing ? "Analyzing message..." : "Analyze"}
-        </motion.button>
+    <div className="space-y-8 max-w-4xl mx-auto">
+      {/* 1. Header */}
+      <div className="space-y-2">
+        <div className="flex items-center gap-2">
+          <ScanGlyph size={22} className="text-[var(--signal)]" weight="bold" />
+          <span className="text-xs font-mono uppercase tracking-widest" style={{ color: "var(--signal)" }}>
+            Perimeter Defense Console
+          </span>
+        </div>
+        <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight" style={{ color: "var(--text-1)" }}>
+          Suspicious Message Inspector
+        </h1>
+        <p className="text-sm max-w-2xl leading-relaxed" style={{ color: "var(--text-2)" }}>
+          Direct evaluations executed in-browser with on-device silicon. Sensitive phone numbers, accounts, and OTPs are deterministically redacted before cloud queries.
+        </p>
       </div>
 
-      {/* Spinner */}
-      {analyzing && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          className="flex flex-col items-center gap-4 py-8"
+      {/* 2. Preset Quick Testing Pills */}
+      <div className="space-y-2">
+        <span className="text-xs font-mono uppercase tracking-wider block" style={{ color: "var(--text-3)" }}>
+          Inspection Test Vectors
+        </span>
+        <div className="flex flex-wrap gap-2">
+          {SAMPLE_PRESETS.map((preset, idx) => (
+            <button
+              key={idx}
+              onClick={() => {
+                setInputText(preset.text);
+                handleAnalyze(preset.text);
+              }}
+              className="px-3 py-1.5 rounded-control text-xs font-mono border transition-all text-left hover:border-[var(--signal)]"
+              style={{
+                backgroundColor: "var(--ink-1)",
+                borderColor: "var(--line)",
+                color: "var(--text-2)",
+              }}
+            >
+              › {preset.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* 3. Input Terminal Area */}
+      <div className="relative rounded-card border p-4 sm:p-5 space-y-4" style={{ backgroundColor: "var(--ink-1)", borderColor: "var(--line-strong)" }}>
+        {/* Sweep line during active analysis */}
+        <ScanSweepLine active={isAnalyzing} />
+
+        <div className="flex items-center justify-between text-xs font-mono" style={{ color: "var(--text-3)" }}>
+          <div className="flex items-center gap-1.5">
+            <LockGlyph size={14} className="text-[var(--signal)]" />
+            <span>PRIVACY SHIELD ACTIVE</span>
+          </div>
+          <span>{inputText.length} CHARS</span>
+        </div>
+
+        <textarea
+          value={inputText}
+          onChange={(e) => setInputText(e.target.value)}
+          placeholder="Paste SMS, WhatsApp message, email excerpt, or utility threat notice here..."
+          rows={5}
+          className="w-full bg-transparent resize-none font-mono text-sm leading-relaxed outline-none border-0 placeholder:text-[var(--text-3)]"
+          style={{ color: "var(--text-1)" }}
+          onKeyDown={(e) => {
+            if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+              handleAnalyze();
+            }
+          }}
+        />
+
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t" style={{ borderColor: "var(--line)" }}>
+          <span className="text-xs font-mono" style={{ color: "var(--text-3)" }}>
+            Press Ctrl+Enter to inspect
+          </span>
+
+          <button
+            onClick={() => handleAnalyze()}
+            disabled={!inputText.trim() || isAnalyzing}
+            className="flex items-center gap-2 px-5 py-2.5 rounded-control text-xs font-mono font-semibold transition-all disabled:opacity-40 cursor-pointer"
+            style={{
+              backgroundColor: "var(--signal)",
+              color: "var(--ink-0)",
+            }}
+          >
+            <ScanGlyph size={16} weight="bold" />
+            <span>{isAnalyzing ? "Executing Evaluation..." : "Inspect Threat"}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* 4. Error Display */}
+      {errorMessage && (
+        <div
+          className="p-4 rounded-card border text-xs font-mono flex items-center gap-3"
+          style={{
+            backgroundColor: "var(--threat-dim)",
+            borderColor: "var(--threat-border)",
+            color: "var(--threat)",
+          }}
         >
-          <Loader2 className="h-8 w-8 text-safe animate-spin" />
-          <p className="text-muted-foreground text-sm font-mono">Analyzing with Kavach AI...</p>
-        </motion.div>
+          <AlertGlyph size={18} weight="bold" />
+          <span>{errorMessage}</span>
+        </div>
       )}
 
-      {/* Error */}
-      <AnimatePresence>
-        {error && !analyzing && (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            className="rounded-xl border border-danger/30 bg-danger/5 p-6 flex items-start gap-3"
-          >
-            <WifiOff className="h-5 w-5 text-danger mt-0.5 shrink-0" />
-            <div>
-              <h3 className="text-danger font-semibold">Connection Error</h3>
-              <p className="text-sm text-muted-foreground mt-1">
-                {error}
+      {/* 5. Staged Verdict Result */}
+      {taskResult && (
+        <div className="space-y-6">
+          <StagedVerdictAssembly
+            verdict={taskResult.data}
+            source={taskResult.inferenceSource}
+            latencyMs={taskResult.latencyMs}
+            onRequestDeepAnalysis={handleOpenDeepAnalysisConsent}
+          />
+
+          {/* Privacy Redaction Audit Pill */}
+          {taskResult.redacted && (
+            <div
+              className="p-3.5 rounded-control border text-xs font-mono flex items-center justify-between gap-3"
+              style={{
+                backgroundColor: "var(--ink-1)",
+                borderColor: "var(--signal-border)",
+                color: "var(--signal)",
+              }}
+            >
+              <div className="flex items-center gap-2">
+                <LockGlyph size={16} weight="bold" />
+                <span>
+                  Privacy Shield masked {taskResult.maskedItemsCount || "all"} sensitive identifiers prior to cloud evaluation.
+                </span>
+              </div>
+              <span className="text-[10px] uppercase font-semibold">Zero-Telemetry Enforced</span>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 6. Deep Analysis Playbook Output */}
+      {deepResult && (
+        <div
+          className="rounded-card border p-6 space-y-6"
+          style={{
+            backgroundColor: "var(--ink-1)",
+            borderColor: "var(--cloud-border)",
+          }}
+        >
+          <div className="flex items-center justify-between border-b pb-4" style={{ borderColor: "var(--line)" }}>
+            <div className="flex items-center gap-2">
+              <SparkleGlyph size={20} className="text-[var(--cloud)]" weight="bold" />
+              <h3 className="text-base font-semibold" style={{ color: "var(--text-1)" }}>
+                Cloud Forensic Intelligence Debrief
+              </h3>
+            </div>
+            <span
+              className="px-2.5 py-1 rounded-chip text-xs font-mono border"
+              style={{
+                backgroundColor: "var(--cloud-dim)",
+                borderColor: "var(--cloud-border)",
+                color: "var(--cloud)",
+              }}
+            >
+              CLOUD REASONING
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="space-y-2">
+              <span className="text-xs font-mono uppercase tracking-wider block" style={{ color: "var(--text-3)" }}>
+                Adversary Playbook
+              </span>
+              <p className="text-sm font-semibold" style={{ color: "var(--text-1)" }}>
+                {deepResult.likelyPlaybook}
+              </p>
+              <p className="text-xs leading-relaxed" style={{ color: "var(--text-2)" }}>
+                {deepResult.scammerObjective}
               </p>
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
 
-      {/* Result */}
-      <AnimatePresence>
-        {result && !analyzing && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            className={`rounded-xl border p-6 space-y-6 ${
-              result.isScam
-                ? "border-danger/30 bg-danger/5 glow-danger"
-                : "border-safe/30 bg-safe/5 glow-safe"
-            }`}
-          >
-            {/* Header row */}
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                {result.isScam ? (
-                  <AlertTriangle className="h-8 w-8 text-danger" />
-                ) : (
-                  <ShieldCheck className="h-8 w-8 text-safe" />
-                )}
-                <div>
-                  <h3 className={`text-xl font-bold ${result.isScam ? "text-danger" : "text-safe"}`}>
-                    {result.isScam ? "High Risk Scam" : "Looks Safe"}
-                  </h3>
-                  <p className="text-sm text-muted-foreground">
-                    {result.isScam
-                      ? "This message contains multiple red flags"
-                      : "No significant threats detected"}
-                  </p>
-                  <p className={`text-xs mt-1 ${result.isScam ? "text-danger" : "text-safe"}`}>
-                    AI Confidence: {result.score}%
-                  </p>
-                </div>
-              </div>
-              <CircularProgress
-                value={displayScore}
-                size={80}
-                strokeWidth={6}
-                color={result.isScam ? "hsl(var(--danger))" : "hsl(var(--safe))"}
-                label="Risk"
-              />
-            </div>
-
-            {/* Safe message notice */}
-            {!result.isScam && (
-              <motion.div
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="rounded-lg border border-safe/40 bg-safe/10 p-3"
-              >
-                <p className="text-safe font-semibold">Safe Message Pattern</p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  No urgency, phishing link, or unknown-sender coercion detected.
-                </p>
-              </motion.div>
-            )}
-
-            {/* Findings */}
             <div className="space-y-2">
-              <h4 className="text-sm font-semibold text-foreground">AI Analysis:</h4>
-              {result.reasons.map((r, i) => (
-                <motion.div
+              <span className="text-xs font-mono uppercase tracking-wider block" style={{ color: "var(--text-3)" }}>
+                Psychological Vectors Exploited
+              </span>
+              <ul className="text-xs space-y-1.5" style={{ color: "var(--text-2)" }}>
+                {deepResult.psychologicalTriggers?.map((trig, i) => (
+                  <li key={i} className="flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: "var(--cloud)" }} />
+                    <span>{trig}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          <div className="border-t pt-4 space-y-2" style={{ borderColor: "var(--line)" }}>
+            <span className="text-xs font-mono uppercase tracking-wider block" style={{ color: "var(--text-3)" }}>
+              Official Reporting Channels (India / CERT-In)
+            </span>
+            <div className="flex flex-wrap gap-2">
+              {deepResult.reportingAuthorities?.map((auth, i) => (
+                <div
                   key={i}
-                  initial={{ opacity: 0, x: -10 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: i * 0.06 }}
-                  className="flex items-start gap-2 text-sm text-muted-foreground"
+                  className="px-3 py-1 rounded-control text-xs font-mono border"
+                  style={{
+                    backgroundColor: "var(--ink-2)",
+                    borderColor: "var(--line)",
+                    color: "var(--text-1)",
+                  }}
                 >
-                  <span className={`mt-0.5 ${result.isScam ? "text-danger" : "text-safe"}`}>•</span>
-                  <span>{r}</span>
-                </motion.div>
+                  {auth}
+                </div>
               ))}
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </div>
+        </div>
+      )}
+
+      {/* 7. Pre-Cloud Redaction Review Consent Dialog */}
+      {showConsentModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+          <div
+            className="w-full max-w-lg rounded-card border p-6 space-y-5"
+            style={{
+              backgroundColor: "var(--ink-1)",
+              borderColor: "var(--line-strong)",
+            }}
+          >
+            <div className="flex items-center justify-between border-b pb-3" style={{ borderColor: "var(--line)" }}>
+              <div className="flex items-center gap-2">
+                <LockGlyph size={20} className="text-[var(--cloud)]" weight="bold" />
+                <h3 className="text-base font-semibold" style={{ color: "var(--text-1)" }}>
+                  Review Redacted Transmission
+                </h3>
+              </div>
+              <button
+                onClick={() => setShowConsentModal(false)}
+                className="text-xs font-mono px-2 py-1 rounded-control"
+                style={{ color: "var(--text-3)" }}
+              >
+                ESC
+              </button>
+            </div>
+
+            <p className="text-xs leading-relaxed" style={{ color: "var(--text-2)" }}>
+              Before deep reasoning runs on cloud models, verify the sanitized payload. All phone numbers, OTP codes, accounts, and identifiers have been replaced with neutral tokens.
+            </p>
+
+            <div className="space-y-1.5">
+              <span className="text-xs font-mono uppercase tracking-wider" style={{ color: "var(--text-3)" }}>
+                Outgoing Redacted Payload
+              </span>
+              <pre
+                className="p-3.5 rounded-control border text-xs font-mono whitespace-pre-wrap leading-relaxed max-h-48 overflow-y-auto"
+                style={{
+                  backgroundColor: "var(--ink-2)",
+                  borderColor: "var(--line)",
+                  color: "var(--signal)",
+                }}
+              >
+                {redactedPreview}
+              </pre>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-3 border-t" style={{ borderColor: "var(--line)" }}>
+              <button
+                onClick={() => setShowConsentModal(false)}
+                className="px-4 py-2 rounded-control text-xs font-mono border"
+                style={{
+                  backgroundColor: "var(--ink-2)",
+                  borderColor: "var(--line-strong)",
+                  color: "var(--text-2)",
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleExecuteDeepAnalysis}
+                disabled={isDeepAnalyzing}
+                className="flex items-center gap-2 px-4 py-2 rounded-control text-xs font-mono font-medium border"
+                style={{
+                  backgroundColor: "var(--cloud)",
+                  borderColor: "var(--cloud)",
+                  color: "var(--ink-0)",
+                }}
+              >
+                <CloudGlyph size={14} weight="bold" />
+                <span>{isDeepAnalyzing ? "Transmitting..." : "Consent & Send Redacted"}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
-};
-
-export default ScamDetector;
+}

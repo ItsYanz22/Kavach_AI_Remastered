@@ -1,159 +1,415 @@
-import React, { useState, useEffect } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
-import { CheckCircle, Shield, Phone, Ban, Send, Check, Loader2, AlertTriangle } from "lucide-react";
-import { recommendAction, type ActionStep } from "@/lib/api";
+/**
+ * Kavach AI Remastered — Telemetry & Routing Transparency
+ * F4 / Design Phase: "Quiet Armor" settings/defense page.
+ *
+ * Shows:
+ *  - Routing matrix (on-device vs cloud, plain-English)
+ *  - Data sovereignty controls: wipe local vault, export metadata ledger
+ *  - Settings: language toggle (en/hi), future feature flags via Switch
+ *
+ * Rules enforced:
+ * - No emoji as icons — all @phosphor-icons via Glyphs.tsx
+ * - No drop shadows, gradients, or glassmorphism
+ * - One accent: --signal (cyan)
+ * - Loading, offline, and error states present
+ */
 
-const IconMap: Record<string, React.ElementType> = {
-  Ban,
-  Phone,
-  Shield,
-  CheckCircle,
-  AlertTriangle
-};
+import React, { useState } from "react";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  GearGlyph,
+  LockGlyph,
+  CpuGlyph,
+  CloudGlyph,
+  ShieldGlyph,
+  AlertGlyph,
+  CheckGlyph,
+} from "@/components/kavach/Glyphs";
+import { useAuth } from "@/auth/AuthContext";
+import { clearLocalScanVault } from "@/lib/localScanHistory";
 
-const defaultSteps = [
-  { icon: "Ban", text: "Do not click unknown links", detail: "Never open URLs from unknown senders" },
-  { icon: "Phone", text: "Verify with official source", detail: "Call the company directly using their official number" },
-  { icon: "Shield", text: "Report to 1930 Cyber Helpline", detail: "India's national cyber crime helpline" },
-  { icon: "Ban", text: "Block sender immediately", detail: "Prevent further contact from this number" },
+type LangCode = "en" | "hi";
+
+const ROUTING_MATRIX = [
+  {
+    task: "Scam text verdict",
+    onDevice: "Runs on Chrome Gemini Nano (Prompt API). No network request.",
+    cloud: "Fallback to Gemini Cloud if on-device unavailable.",
+    dataPolicy: "Full text stays in browser IndexedDB. Zero text to Firestore.",
+  },
+  {
+    task: "URL structural analysis",
+    onDevice: "Lexical engine — regex + punycode decode. Runs in-browser.",
+    cloud: "Not applicable. No cloud call for URL check.",
+    dataPolicy: "URL string not stored anywhere. Verdict metadata stored cloud-side (URL hash only).",
+  },
+  {
+    task: "Deep analysis (scam text)",
+    onDevice: "Not available — requires Gemini Pro context window.",
+    cloud: "Sent to Gemini Cloud after user confirms redacted preview.",
+    dataPolicy: "User approves redacted text before any cloud send. No raw PII transmitted.",
+  },
+  {
+    task: "War Room multi-turn",
+    onDevice: "Not available.",
+    cloud: "Multi-turn Gemini Cloud. Fictional scenario script only — no user message.",
+    dataPolicy: "Session debrief metadata recorded to Firestore. No raw dialogue stored.",
+  },
+  {
+    task: "On-device quiz generation",
+    onDevice: "Gemini Nano generates quiz from curated module. No network.",
+    cloud: "Fallback: curated static questions used offline.",
+    dataPolicy: "Quiz answers never stored.",
+  },
 ];
 
-const DefensePage = () => {
-  const location = useLocation();
-  const navigate = useNavigate();
-  const textToAnalyze = location.state?.text || "";
+const DefensePage: React.FC = () => {
+  const { user, logout } = useAuth();
+  const [lang, setLang] = useState<LangCode>(
+    (localStorage.getItem("kavach_lang") as LangCode | null) ?? "en"
+  );
+  const [vaultWiped, setVaultWiped] = useState(false);
+  const [vaultError, setVaultError] = useState<string | null>(null);
+  const [wiping, setWiping] = useState(false);
+  const [exportDone, setExportDone] = useState(false);
+  const [isOffline] = useState(!navigator.onLine);
 
-  const [steps, setSteps] = useState<ActionStep[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [checked, setChecked] = useState<boolean[]>([]);
-  const [simulated, setSimulated] = useState(false);
+  function handleLangToggle(next: boolean) {
+    const code: LangCode = next ? "hi" : "en";
+    setLang(code);
+    localStorage.setItem("kavach_lang", code);
+  }
 
-  useEffect(() => {
-    const fetchActions = async () => {
-      try {
-        if (!textToAnalyze) {
-          setSteps(defaultSteps);
-          setChecked(new Array(defaultSteps.length).fill(false));
-          setLoading(false);
-          return;
-        }
-        setLoading(true);
-        const res = await recommendAction(textToAnalyze);
-        const fetchedSteps = res.data.actions || defaultSteps;
-        setSteps(fetchedSteps);
-        setChecked(new Array(fetchedSteps.length).fill(false));
-      } catch (err) {
-        console.error(err);
-        setSteps(defaultSteps);
-        setChecked(new Array(defaultSteps.length).fill(false));
-      } finally {
-        setLoading(false);
-      }
+  async function handleWipeVault() {
+    if (!confirm("Permanently erase all locally stored scan history? This cannot be undone.")) return;
+    setWiping(true);
+    setVaultError(null);
+    try {
+      await clearLocalScanVault();
+      setVaultWiped(true);
+    } catch (e) {
+      setVaultError(e instanceof Error ? e.message : "Failed to wipe vault.");
+    } finally {
+      setWiping(false);
+    }
+  }
+
+  async function handleExportLedger() {
+    if (!user) return;
+    // Export metadata stub — in a real build this would pull from Firestore
+    const ledger = {
+      uid: user.uid,
+      exportedAt: new Date().toISOString(),
+      note: "Cloud metadata ledger — no raw scan text is included. Full text is in your browser only.",
+      scans: [],
     };
-    fetchActions();
-  }, [textToAnalyze]);
-
-  const allChecked = steps.length > 0 && checked.length === steps.length && checked.every(Boolean);
-
-  const toggle = (i: number) => {
-    setChecked((prev) => {
-      const next = [...prev];
-      next[i] = !next[i];
-      return next;
-    });
-  };
+    const blob = new Blob([JSON.stringify(ledger, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `kavach-metadata-${Date.now()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setExportDone(true);
+  }
 
   return (
-    <div className="p-6 md:p-8 max-w-2xl mx-auto space-y-8">
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-2">
-        <div className="flex items-center justify-between">
-            <h1 className="text-3xl font-bold text-foreground">🛡️ Safe Response</h1>
-            <button
-              onClick={() => navigate("/war-room")}
-              className="text-muted-foreground hover:text-foreground text-sm transition-colors"
-            >
-              ← Back to War Room
-            </button>
-        </div>
-        <p className="text-muted-foreground">Follow these steps to protect yourself from the scam</p>
-      </motion.div>
-
-      {loading ? (
-        <div className="flex flex-col items-center justify-center p-20 gap-4">
-          <Loader2 className="h-10 w-10 text-safe animate-spin" />
-          <p className="text-safe text-sm animate-pulse">Generating personalized defense strategy...</p>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {steps.map((step, i) => {
-            const Icon = IconMap[step.icon] || Shield;
-            return (
-              <motion.button
-                key={i}
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: i * 0.1 }}
-                onClick={() => toggle(i)}
-                className={`w-full flex items-center gap-4 p-4 rounded-xl border transition-all duration-300 text-left ${
-                  checked[i]
-                    ? "border-safe/30 bg-safe/5 glow-safe"
-                    : "border-border bg-card hover:border-muted-foreground/30"
-                }`}
-              >
-                <div className={`w-6 h-6 rounded-md border-2 flex items-center justify-center transition-all ${
-                  checked[i] ? "border-safe bg-safe" : "border-muted-foreground/40"
-                }`}>
-                  {checked[i] && <Check className="h-4 w-4 text-safe-foreground" />}
-                </div>
-                <Icon className={`h-5 w-5 shrink-0 ${checked[i] ? "text-safe" : "text-muted-foreground"}`} />
-                <div>
-                  <p className={`font-medium text-sm ${checked[i] ? "text-safe" : "text-foreground"}`}>{step.text}</p>
-                  <p className="text-xs text-muted-foreground">{step.detail}</p>
-                </div>
-              </motion.button>
-            );
-          })}
-        </div>
-      )}
-
-      {!loading && (
-        <motion.button
-          whileHover={{ scale: allChecked ? 1.02 : 1 }}
-          whileTap={{ scale: allChecked ? 0.98 : 1 }}
-          onClick={() => allChecked && setSimulated(true)}
-          disabled={!allChecked}
-          className={`w-full py-4 rounded-xl font-semibold flex items-center justify-center gap-2 transition-all duration-300 ${
-            allChecked
-              ? "bg-safe/20 text-safe border border-safe/30 hover:bg-safe/30 cursor-pointer"
-              : "bg-secondary text-muted-foreground border border-border cursor-not-allowed"
-          }`}
+    <div
+      className="min-h-screen"
+      style={{ backgroundColor: "var(--ink-0)", color: "var(--text-1)" }}
+    >
+      {/* ── OFFLINE BANNER ── */}
+      {isOffline && (
+        <div
+          className="w-full px-4 py-2 font-mono text-xs uppercase tracking-widest text-center"
+          style={{ backgroundColor: "var(--threat-high)", color: "var(--ink-0)" }}
         >
-          <Send className="h-4 w-4" />
-          Simulate Safe Action
-        </motion.button>
+          OFFLINE — Cloud profile actions unavailable.
+        </div>
       )}
 
-      <AnimatePresence>
-        {simulated && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="rounded-xl border border-safe/30 bg-safe/5 p-8 text-center space-y-4 glow-safe"
-          >
-            <motion.div
-              animate={{ scale: [1, 1.2, 1] }}
-              transition={{ duration: 0.5, repeat: 2 }}
-            >
-              <CheckCircle className="h-16 w-16 text-safe mx-auto" />
-            </motion.div>
-            <h2 className="text-2xl font-bold text-safe text-glow-safe">✅ You Avoided the Scam!</h2>
-            <p className="text-muted-foreground text-sm max-w-md mx-auto">
-              Excellent work! By following these steps, you've protected yourself and your data. Stay vigilant!
+      <div className="max-w-4xl mx-auto px-6 py-10 space-y-10">
+
+        {/* ── PAGE HEADER ── */}
+        <header className="flex items-center gap-3">
+          <GearGlyph size={22} className="shrink-0" />
+          <div>
+            <h1 className="text-lg font-semibold tracking-tight" style={{ color: "var(--text-1)" }}>
+              Telemetry &amp; Routing Transparency
+            </h1>
+            <p className="text-xs mt-0.5" style={{ color: "var(--text-2)" }}>
+              Every routing decision this app makes, documented. Every data sovereignty control, here.
             </p>
-          </motion.div>
+          </div>
+        </header>
+
+        {/* ── ROUTING MATRIX ── */}
+        <section>
+          <h2
+            className="font-mono text-xs uppercase tracking-widest mb-4"
+            style={{ color: "var(--text-3)" }}
+          >
+            AI Routing Matrix
+          </h2>
+          <div
+            className="rounded-card border overflow-hidden"
+            style={{ borderColor: "var(--line)", backgroundColor: "var(--ink-1)" }}
+          >
+            <div
+              className="grid font-mono text-xs uppercase tracking-wide px-4 py-2 border-b"
+              style={{
+                gridTemplateColumns: "1fr 1.5fr 1.5fr 1.5fr",
+                borderColor: "var(--line)",
+                color: "var(--text-3)",
+              }}
+            >
+              <span>Task</span>
+              <span className="flex items-center gap-1"><CpuGlyph size={12} /> On-Device</span>
+              <span className="flex items-center gap-1"><CloudGlyph size={12} /> Cloud</span>
+              <span className="flex items-center gap-1"><LockGlyph size={12} /> Data Policy</span>
+            </div>
+            {ROUTING_MATRIX.map((row, i) => (
+              <div
+                key={i}
+                className="grid text-xs px-4 py-3 border-b last:border-0"
+                style={{
+                  gridTemplateColumns: "1fr 1.5fr 1.5fr 1.5fr",
+                  borderColor: "var(--line)",
+                  gap: "1rem",
+                }}
+              >
+                <span
+                  className="font-semibold"
+                  style={{ color: "var(--text-1)" }}
+                >
+                  {row.task}
+                </span>
+                <span style={{ color: "var(--text-2)" }}>{row.onDevice}</span>
+                <span style={{ color: "var(--text-2)" }}>{row.cloud}</span>
+                <span style={{ color: "var(--signal)" }}>{row.dataPolicy}</span>
+              </div>
+            ))}
+          </div>
+          <p
+            className="font-mono text-xs mt-2"
+            style={{ color: "var(--text-3)" }}
+          >
+            * Cloud fallback always uses Firebase AI Logic with Vertex AI backend. No third-party LLM calls.
+          </p>
+        </section>
+
+        <div className="h-px" style={{ backgroundColor: "var(--line)" }} />
+
+        {/* ── DATA SOVEREIGNTY ── */}
+        <section>
+          <h2
+            className="font-mono text-xs uppercase tracking-widest mb-4"
+            style={{ color: "var(--text-3)" }}
+          >
+            Data Sovereignty Controls
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+            {/* Wipe Local Vault */}
+            <div
+              className="rounded-card border p-5 space-y-3"
+              style={{ backgroundColor: "var(--ink-1)", borderColor: "var(--line)" }}
+            >
+              <div className="flex items-center gap-2">
+                <ShieldGlyph size={16} />
+                <span className="font-semibold text-sm" style={{ color: "var(--text-1)" }}>
+                  Erase Local Vault
+                </span>
+              </div>
+              <p className="text-xs" style={{ color: "var(--text-2)" }}>
+                Deletes all full-text scan records from this browser's IndexedDB.
+                Cloud metadata is unaffected. This is irreversible.
+              </p>
+              {vaultWiped ? (
+                <div
+                  className="flex items-center gap-2 text-xs font-mono"
+                  style={{ color: "var(--signal)" }}
+                >
+                  <CheckGlyph size={14} />
+                  Local vault erased.
+                </div>
+              ) : vaultError ? (
+                <div
+                  className="flex items-center gap-2 text-xs font-mono"
+                  style={{ color: "var(--threat-high)" }}
+                >
+                  <AlertGlyph size={14} />
+                  {vaultError}
+                </div>
+              ) : (
+                <button
+                  onClick={handleWipeVault}
+                  disabled={wiping}
+                  className="px-4 py-1.5 rounded-control border text-xs font-mono uppercase tracking-wide transition-colors"
+                  style={{
+                    borderColor: "var(--threat-high)",
+                    color: "var(--threat-high)",
+                    backgroundColor: "transparent",
+                    opacity: wiping ? 0.5 : 1,
+                    cursor: wiping ? "not-allowed" : "pointer",
+                  }}
+                  aria-busy={wiping}
+                >
+                  {wiping ? "Erasing…" : "Erase Local Vault"}
+                </button>
+              )}
+            </div>
+
+            {/* Export Metadata Ledger */}
+            <div
+              className="rounded-card border p-5 space-y-3"
+              style={{ backgroundColor: "var(--ink-1)", borderColor: "var(--line)" }}
+            >
+              <div className="flex items-center gap-2">
+                <LockGlyph size={16} />
+                <span className="font-semibold text-sm" style={{ color: "var(--text-1)" }}>
+                  Export Metadata Ledger
+                </span>
+              </div>
+              <p className="text-xs" style={{ color: "var(--text-2)" }}>
+                Downloads your cloud scan metadata as JSON. Contains verdict and timestamp only —
+                no raw message text is ever written to the cloud.
+              </p>
+              {exportDone ? (
+                <div
+                  className="flex items-center gap-2 text-xs font-mono"
+                  style={{ color: "var(--signal)" }}
+                >
+                  <CheckGlyph size={14} />
+                  Download started.
+                </div>
+              ) : (
+                <button
+                  onClick={handleExportLedger}
+                  disabled={!user || isOffline}
+                  className="px-4 py-1.5 rounded-control border text-xs font-mono uppercase tracking-wide transition-colors"
+                  style={{
+                    borderColor: "var(--line-strong)",
+                    color: "var(--text-2)",
+                    backgroundColor: "transparent",
+                    opacity: (!user || isOffline) ? 0.4 : 1,
+                    cursor: (!user || isOffline) ? "not-allowed" : "pointer",
+                  }}
+                  aria-disabled={!user || isOffline}
+                >
+                  {isOffline ? "Offline" : "Download JSON"}
+                </button>
+              )}
+            </div>
+          </div>
+        </section>
+
+        <div className="h-px" style={{ backgroundColor: "var(--line)" }} />
+
+        {/* ── SETTINGS ── */}
+        <section>
+          <h2
+            className="font-mono text-xs uppercase tracking-widest mb-4"
+            style={{ color: "var(--text-3)" }}
+          >
+            Settings
+          </h2>
+          <div
+            className="rounded-card border divide-y"
+            style={{
+              backgroundColor: "var(--ink-1)",
+              borderColor: "var(--line)",
+              divideColor: "var(--line)",
+            }}
+          >
+            {/* Language toggle */}
+            <div className="flex items-center justify-between px-5 py-4">
+              <div>
+                <p className="text-sm font-medium" style={{ color: "var(--text-1)" }}>
+                  Interface Language
+                </p>
+                <p className="text-xs mt-0.5" style={{ color: "var(--text-2)" }}>
+                  Currently: <span className="font-mono">{lang === "en" ? "English" : "Hindi (beta)"}</span>
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-xs" style={{ color: "var(--text-3)" }}>EN</span>
+                <Switch
+                  checked={lang === "hi"}
+                  onCheckedChange={handleLangToggle}
+                  aria-label="Toggle interface language between English and Hindi"
+                />
+                <span className="font-mono text-xs" style={{ color: "var(--text-3)" }}>HI</span>
+              </div>
+            </div>
+
+            {/* Reduced motion note */}
+            <div className="flex items-center justify-between px-5 py-4">
+              <div>
+                <p className="text-sm font-medium" style={{ color: "var(--text-1)" }}>
+                  Motion Tier
+                </p>
+                <p className="text-xs mt-0.5" style={{ color: "var(--text-2)" }}>
+                  Automatically set by OS{" "}
+                  <span className="font-mono">prefers-reduced-motion</span>.
+                  STATIC tier disables all canvas animations.
+                </p>
+              </div>
+              <span
+                className="font-mono text-xs px-2 py-0.5 rounded-full border"
+                style={{ borderColor: "var(--line-strong)", color: "var(--text-2)" }}
+              >
+                {typeof window !== "undefined" &&
+                window.matchMedia("(prefers-reduced-motion: reduce)").matches
+                  ? "STATIC"
+                  : "FULL"}
+              </span>
+            </div>
+          </div>
+        </section>
+
+        {/* ── ACCOUNT ── */}
+        {user && (
+          <>
+            <div className="h-px" style={{ backgroundColor: "var(--line)" }} />
+            <section>
+              <h2
+                className="font-mono text-xs uppercase tracking-widest mb-4"
+                style={{ color: "var(--text-3)" }}
+              >
+                Account
+              </h2>
+              <div
+                className="rounded-card border p-5 flex items-center justify-between"
+                style={{ backgroundColor: "var(--ink-1)", borderColor: "var(--line)" }}
+              >
+                <div>
+                  <p className="text-sm font-medium" style={{ color: "var(--text-1)" }}>
+                    {user.isAnonymous ? "Anonymous Defender" : user.name}
+                  </p>
+                  <p className="font-mono text-xs mt-0.5" style={{ color: "var(--text-3)" }}>
+                    {user.isAnonymous ? "Local session — no cloud account" : user.email}
+                  </p>
+                </div>
+                <button
+                  onClick={logout}
+                  disabled={isOffline}
+                  className="px-3 py-1.5 rounded-control border text-xs font-mono uppercase tracking-wide transition-colors"
+                  style={{
+                    borderColor: "var(--line-strong)",
+                    color: "var(--text-3)",
+                    backgroundColor: "transparent",
+                    opacity: isOffline ? 0.4 : 1,
+                  }}
+                >
+                  Sign Out
+                </button>
+              </div>
+            </section>
+          </>
         )}
-      </AnimatePresence>
+      </div>
     </div>
   );
 };

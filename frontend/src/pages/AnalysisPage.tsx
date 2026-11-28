@@ -1,185 +1,339 @@
-import React, { useEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { AlertTriangle, Link, Clock, Building, Info, ShieldAlert, Loader2 } from "lucide-react";
-import { useNavigate, useLocation } from "react-router-dom";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { explainMessage, type ExplainResult } from "@/lib/api";
+/**
+ * Kavach AI Remastered - URL Forensic Analyzer Console
+ * Phase 4 / F5 — Offline lexical URL heuristic analyzer with plain-language explanation.
+ * Zero network queries, zero reputation lookups.
+ */
 
-const IconMap: Record<string, React.ElementType> = {
-  AlertTriangle,
-  Link,
-  Clock,
-  Building,
-  Info,
-  ShieldAlert
-};
+import React, { useState, useEffect } from "react";
+import { useLocation } from "react-router-dom";
+import { runTask } from "@/ai/router";
+import { UrlCheckResult, TaskResult } from "@/ai/types";
+import { updateUserXP } from "@/lib/firestore";
+import { XP_AWARDS } from "@/lib/xpEngine";
+import { useAuth } from "@/auth/AuthContext";
+import { aiStateActions } from "@/features/motion/aiStateStore";
+import { ScanSweepLine } from "@/components/fx/ScanSweepLine";
+import {
+  LinkGlyph,
+  ShieldGlyph,
+  WarningGlyph,
+  AlertGlyph,
+  CpuGlyph,
+  InfoGlyph,
+} from "@/components/kavach/Glyphs";
 
-const defaultText = "⚡ URGENT: Your electricity connection will be DISCONNECTED in 30 minutes due to unpaid bill of ₹2,847. Pay immediately: bit.ly/pay-electric-now";
+const SAMPLE_URLS = [
+  {
+    label: "Typo-squat Brand Anomaly",
+    url: "https://secure-login-hdfcbank-verification.com/ebanking/auth",
+  },
+  {
+    label: "IP Host + User Credentials",
+    url: "http://root:admin2026@192.168.1.144:8080/portal/update",
+  },
+  {
+    label: "Punycode Cyrillic Lookalike",
+    url: "https://xn--pple-43d.com/account/security-check",
+  },
+  {
+    label: "Legitimate Developer Domain",
+    url: "https://developer.android.com/reference/kotlin/packages",
+  },
+];
 
-const getColorClasses = (color: string) => {
-  if (color === "danger") return { text: "text-danger", bg: "bg-danger/20", border: "border-danger", hoverBg: "hover:bg-danger/30", borderLight: "border-danger/30", bgLight: "bg-danger/5" };
-  if (color === "warning") return { text: "text-warning", bg: "bg-warning/20", border: "border-warning", hoverBg: "hover:bg-warning/30", borderLight: "border-warning/30", bgLight: "bg-warning/5" };
-  return { text: "text-cyber", bg: "bg-cyber/20", border: "border-cyber", hoverBg: "hover:bg-cyber/30", borderLight: "border-cyber/30", bgLight: "bg-cyber/5" };
-};
-
-const AnalysisPage = () => {
-  const navigate = useNavigate();
+export default function AnalysisPage() {
+  const { user, refreshProfile } = useAuth();
   const location = useLocation();
-  const textToAnalyze = location.state?.text || defaultText;
+  const [inputUrl, setInputUrl] = useState(location.state?.url || "");
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [taskResult, setTaskResult] = useState<TaskResult<UrlCheckResult> | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const [loading, setLoading] = useState(true);
-  const [analysis, setAnalysis] = useState<ExplainResult | null>(null);
+  const handleCheckUrl = async (urlToCheck?: string) => {
+    const url = (urlToCheck ?? inputUrl).trim();
+    if (!url || isAnalyzing) return;
+
+    setIsAnalyzing(true);
+    setErrorMessage(null);
+    setTaskResult(null);
+    aiStateActions.setAnalysing();
+
+    try {
+      const result = await runTask<UrlCheckResult>("urlCheck", { url });
+      setTaskResult(result);
+      aiStateActions.setVerdict(result.data.riskLevel, result.inferenceSource);
+
+      // Award XP for verifying a URL
+      if (user?.uid) {
+        updateUserXP(user.uid, XP_AWARDS.SAFE_URL_CHECKED).then(() => {
+          refreshProfile().catch(() => {});
+        }).catch(() => {});
+      }
+    } catch (err) {
+      console.error("[UrlChecker] Inspection failed:", err);
+      const msg = err instanceof Error ? err.message : "Lexical check failed.";
+      setErrorMessage(msg);
+      aiStateActions.setIdle();
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
 
   useEffect(() => {
-    const fetchAnalysis = async () => {
-      try {
-        const res = await explainMessage(textToAnalyze);
-        setAnalysis(res.data);
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchAnalysis();
-  }, [textToAnalyze]);
+    if (location.state?.url) {
+      handleCheckUrl(location.state.url);
+    }
+  }, [location.state]);
+
+  const isScam = taskResult?.data.riskLevel === "scam";
+  const isSuspicious = taskResult?.data.riskLevel === "suspicious";
+
+  const statusColor = isScam
+    ? "var(--threat)"
+    : isSuspicious
+    ? "var(--warn)"
+    : "var(--safe)";
+
+  const statusBorder = isScam
+    ? "var(--threat-border)"
+    : isSuspicious
+    ? "var(--warn-border)"
+    : "var(--safe-border)";
 
   return (
-    <div className="p-6 md:p-8 max-w-6xl mx-auto space-y-8">
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-2">
-        <h1 className="text-3xl font-bold text-foreground">🔍 Forensic Analysis</h1>
-        <p className="text-muted-foreground">Breakdown of the scam message with threat indicators</p>
-      </motion.div>
-
-      {loading ? (
-        <div className="flex flex-col items-center justify-center p-20 gap-4">
-          <Loader2 className="h-10 w-10 text-cyber animate-spin" />
-          <p className="text-cyber text-sm animate-pulse">Running advanced forensic heuristics...</p>
+    <div className="space-y-8 max-w-4xl mx-auto">
+      {/* 1. Header */}
+      <div className="space-y-2">
+        <div className="flex items-center gap-2">
+          <LinkGlyph size={22} className="text-[var(--signal)]" weight="bold" />
+          <span className="text-xs font-mono uppercase tracking-widest" style={{ color: "var(--signal)" }}>
+            Lexical Threat Inspector
+          </span>
         </div>
-      ) : !analysis ? (
-        <div className="flex flex-col items-center justify-center p-20 gap-4">
-          <ShieldAlert className="h-10 w-10 text-danger" />
-          <p className="text-danger text-sm">Failed to run analysis. Please try again.</p>
+        <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight" style={{ color: "var(--text-1)" }}>
+          URL Forensic Heuristic Scanner
+        </h1>
+        <p className="text-sm max-w-2xl leading-relaxed" style={{ color: "var(--text-2)" }}>
+          Deconstructs domain structure, punycode lookalike characters, IP hostnames, and deceptive brand positioning. Pure algorithmic evaluation without contacting target hosts.
+        </p>
+      </div>
+
+      {/* 2. Preset Quick Testing Links */}
+      <div className="space-y-2">
+        <span className="text-xs font-mono uppercase tracking-wider block" style={{ color: "var(--text-3)" }}>
+          Lexical Test Targets
+        </span>
+        <div className="flex flex-wrap gap-2">
+          {SAMPLE_URLS.map((sample, idx) => (
+            <button
+              key={idx}
+              onClick={() => {
+                setInputUrl(sample.url);
+                handleCheckUrl(sample.url);
+              }}
+              className="px-3 py-1.5 rounded-control text-xs font-mono border transition-all text-left hover:border-[var(--signal)]"
+              style={{
+                backgroundColor: "var(--ink-1)",
+                borderColor: "var(--line)",
+                color: "var(--text-2)",
+              }}
+            >
+              › {sample.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* 3. Input Terminal Area */}
+      <div className="relative rounded-card border p-4 sm:p-5 space-y-4" style={{ backgroundColor: "var(--ink-1)", borderColor: "var(--line-strong)" }}>
+        <ScanSweepLine active={isAnalyzing} />
+
+        <div className="flex items-center justify-between text-xs font-mono" style={{ color: "var(--text-3)" }}>
+          <div className="flex items-center gap-1.5">
+            <ShieldGlyph size={14} className="text-[var(--signal)]" />
+            <span>OFFLINE HEURISTIC PARSER</span>
+          </div>
+          <span>ZERO EXTERNAL QUERIES</span>
+        </div>
+
+        <input
+          type="url"
+          value={inputUrl}
+          onChange={(e) => setInputUrl(e.target.value)}
+          placeholder="https://example.com/login"
+          className="w-full bg-transparent font-mono text-sm leading-relaxed outline-none border-b py-2 placeholder:text-[var(--text-3)]"
+          style={{
+            borderColor: "var(--line)",
+            color: "var(--text-1)",
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              handleCheckUrl();
+            }
+          }}
+        />
+
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+          <span className="text-xs font-mono" style={{ color: "var(--text-3)" }}>
+            Press Enter to evaluate URL syntax
+          </span>
+
           <button
-            onClick={() => navigate("/war-room")}
-            className="px-4 py-2 rounded-lg bg-secondary text-muted-foreground mt-4"
+            onClick={() => handleCheckUrl()}
+            disabled={!inputUrl.trim() || isAnalyzing}
+            className="flex items-center gap-2 px-5 py-2.5 rounded-control text-xs font-mono font-semibold transition-all disabled:opacity-40 cursor-pointer"
+            style={{
+              backgroundColor: "var(--signal)",
+              color: "var(--ink-0)",
+            }}
           >
-            ← Back to War Room
+            <LinkGlyph size={16} weight="bold" />
+            <span>{isAnalyzing ? "Scanning Structure..." : "Check Link"}</span>
           </button>
         </div>
-      ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Message Analysis */}
-          <div className="lg:col-span-2 space-y-6">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="rounded-xl border border-border bg-card p-6 space-y-4"
-            >
-              <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
-                <AlertTriangle className="h-5 w-5 text-danger" />
-                Message Content
-              </h2>
-              <div className="bg-secondary/30 rounded-lg p-4 font-mono text-sm leading-relaxed space-y-2 whitespace-pre-wrap">
-                <p className="text-foreground">
-                  {analysis.message_parts.map((part, i) => {
-                    if (part.highlight_index === null || !analysis.highlights[part.highlight_index]) {
-                      return <span key={i}>{part.text}</span>;
-                    }
-                    
-                    const hl = analysis.highlights[part.highlight_index];
-                    const cls = getColorClasses(hl.color);
-                    
-                    return (
-                      <Tooltip key={i}>
-                        <TooltipTrigger asChild>
-                          <span 
-                            className={`${cls.bg} ${cls.text} px-1 rounded border-b-2 ${cls.border} cursor-help transition-colors ${cls.hoverBg}`}
-                          >
-                            {part.text}
-                          </span>
-                        </TooltipTrigger>
-                        <TooltipContent className="max-w-xs bg-card border-border p-3">
-                          <p className="text-sm font-semibold mb-1 text-foreground">{hl.label}</p>
-                          <p className="text-xs text-muted-foreground">{hl.tooltip}</p>
-                        </TooltipContent>
-                      </Tooltip>
-                    );
-                  })}
-                </p>
-              </div>
-            </motion.div>
+      </div>
 
-            {/* Threat Indicators */}
-            <div className="space-y-3">
-              {analysis.highlights.map((h, i) => {
-                const Icon = IconMap[h.icon] || AlertTriangle;
-                const cls = getColorClasses(h.color);
-                
-                return (
-                  <motion.div
-                    key={i}
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: 0.2 + i * 0.15 }}
-                    className={`rounded-lg border p-4 flex items-start gap-4 ${cls.borderLight} ${cls.bgLight}`}
-                  >
-                    <div className={`p-2 rounded-lg ${cls.bg}`}>
-                      <Icon className={`h-5 w-5 ${cls.text}`} />
-                    </div>
-                    <div>
-                      <p className="font-semibold text-foreground text-sm">{h.label}</p>
-                      <p className="text-xs text-muted-foreground mt-1">{h.tooltip}</p>
-                      <code className="text-xs font-mono mt-2 inline-block px-2 py-0.5 rounded bg-secondary/50 text-muted-foreground">
-                        "{h.text}"
-                      </code>
-                    </div>
-                  </motion.div>
-                );
-              })}
+      {/* 4. Error Display */}
+      {errorMessage && (
+        <div
+          className="p-4 rounded-card border text-xs font-mono flex items-center gap-3"
+          style={{
+            backgroundColor: "var(--threat-dim)",
+            borderColor: "var(--threat-border)",
+            color: "var(--threat)",
+          }}
+        >
+          <AlertGlyph size={18} weight="bold" />
+          <span>{errorMessage}</span>
+        </div>
+      )}
+
+      {/* 5. Results Card */}
+      {taskResult && (
+        <div
+          className="rounded-card border p-6 space-y-6 transition-all duration-300"
+          style={{
+            backgroundColor: "var(--ink-1)",
+            borderColor: statusBorder,
+          }}
+        >
+          {/* Header */}
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b pb-4" style={{ borderColor: "var(--line)" }}>
+            <div className="flex items-center gap-3">
+              <div
+                className="flex h-10 w-10 items-center justify-center rounded-control"
+                style={{
+                  backgroundColor: "var(--ink-2)",
+                  color: statusColor,
+                }}
+              >
+                {isScam ? (
+                  <AlertGlyph size={24} weight="bold" />
+                ) : isSuspicious ? (
+                  <WarningGlyph size={24} weight="bold" />
+                ) : (
+                  <ShieldGlyph size={24} weight="bold" />
+                )}
+              </div>
+              <div>
+                <span className="font-mono text-sm tracking-wider uppercase block" style={{ color: statusColor }}>
+                  {taskResult.data.riskLevel}
+                </span>
+                <span className="text-xs font-mono truncate max-w-sm block" style={{ color: "var(--text-2)" }}>
+                  {taskResult.data.url}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <div
+                className="flex items-center gap-1.5 px-2.5 py-1 rounded-chip text-xs font-mono border"
+                style={{
+                  backgroundColor: "var(--signal-dim)",
+                  borderColor: "var(--signal-border)",
+                  color: "var(--signal)",
+                }}
+              >
+                <CpuGlyph size={14} weight="bold" />
+                <span>LOCAL HEURISTIC ENGINE</span>
+              </div>
+              <span className="text-xs font-mono" style={{ color: "var(--text-3)" }}>
+                {taskResult.latencyMs}ms
+              </span>
             </div>
           </div>
 
-          {/* Side Panel */}
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.4 }}
-            className="space-y-6"
-          >
-            <div className="rounded-xl border border-danger/30 bg-danger/5 p-6 space-y-4 glow-danger">
-              <h3 className="text-lg font-bold text-danger flex items-center gap-2">
-                <Info className="h-5 w-5" />
-                Why This Is a Scam
-              </h3>
-              <ul className="space-y-3 text-sm text-muted-foreground">
-                {analysis.reasons.map((r, i) => (
-                  <li key={i} className="flex items-start gap-2">
-                    <span className="text-danger mt-0.5">•</span>
-                    {r}
-                  </li>
+          {/* Explanation */}
+          <div className="space-y-2">
+            <span className="text-xs font-mono uppercase tracking-wider block" style={{ color: "var(--text-3)" }}>
+              Algorithmic Structural Assessment
+            </span>
+            <p className="text-sm leading-relaxed" style={{ color: "var(--text-1)" }}>
+              {taskResult.data.plainExplanation}
+            </p>
+          </div>
+
+          {/* Lexical Findings Breakdown */}
+          {taskResult.data.lexicalFindings?.length > 0 && (
+            <div className="space-y-3 border-t pt-4" style={{ borderColor: "var(--line)" }}>
+              <span className="text-xs font-mono uppercase tracking-wider block" style={{ color: "var(--text-3)" }}>
+                Syntactic Anomalies Detected ({taskResult.data.lexicalFindings.length})
+              </span>
+              <div className="space-y-2">
+                {taskResult.data.lexicalFindings.map((finding, idx) => (
+                  <div
+                    key={idx}
+                    className="p-3 rounded-control border flex items-start justify-between gap-3 text-xs"
+                    style={{
+                      backgroundColor: "var(--ink-2)",
+                      borderColor: "var(--line-strong)",
+                    }}
+                  >
+                    <div className="space-y-1">
+                      <span className="font-mono font-semibold" style={{ color: "var(--text-1)" }}>
+                        {finding.rule}
+                      </span>
+                      <p style={{ color: "var(--text-2)" }}>{finding.description}</p>
+                    </div>
+                    <span
+                      className="px-2 py-0.5 rounded text-[10px] font-mono uppercase font-bold shrink-0"
+                      style={{
+                        backgroundColor:
+                          finding.severity === "danger"
+                            ? "var(--threat-dim)"
+                            : finding.severity === "warn"
+                            ? "var(--warn-dim)"
+                            : "var(--ink-1)",
+                        color:
+                          finding.severity === "danger"
+                            ? "var(--threat)"
+                            : finding.severity === "warn"
+                            ? "var(--warn)"
+                            : "var(--text-2)",
+                      }}
+                    >
+                      {finding.severity}
+                    </span>
+                  </div>
                 ))}
-              </ul>
+              </div>
             </div>
+          )}
 
-            <button
-              onClick={() => navigate("/defense")}
-              className="w-full py-3 rounded-lg bg-safe/20 text-safe font-medium border border-safe/30 hover:bg-safe/30 transition-all duration-300"
-            >
-              View Safe Response →
-            </button>
-
-            <button
-              onClick={() => navigate("/war-room")}
-              className="w-full py-3 rounded-lg bg-secondary text-muted-foreground font-medium border border-border hover:bg-secondary/80 transition-all duration-300"
-            >
-              ← Back to War Room
-            </button>
-          </motion.div>
+          {/* Mandatory Non-Reputation Disclaimer */}
+          <div
+            className="p-3.5 rounded-control border text-xs font-mono flex items-start gap-2.5"
+            style={{
+              backgroundColor: "var(--ink-2)",
+              borderColor: "var(--line)",
+              color: "var(--text-3)",
+            }}
+          >
+            <InfoGlyph size={16} className="shrink-0 mt-0.5" />
+            <span>{taskResult.data.disclaimer}</span>
+          </div>
         </div>
       )}
     </div>
   );
-};
-
-export default AnalysisPage;
+}

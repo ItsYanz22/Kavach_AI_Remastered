@@ -1,100 +1,169 @@
-import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import { useAuth } from '@/auth/AuthContext';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { AlertCircle, Shield } from 'lucide-react';
+/**
+ * Kavach AI Remastered — Account Link Screen
+ * F4 / Design Phase: "Quiet Armor"
+ *
+ * Auth model: anonymous-first. Users get an anonymous Firebase session
+ * automatically. This page lets them link a Google account to sync progress
+ * across devices. No email/password form.
+ *
+ * Rules enforced:
+ * - No emoji as icons — all @phosphor-icons via Glyphs.tsx
+ * - No drop shadows, gradients, or glassmorphism
+ * - One accent: --signal (cyan)
+ * - Loading, offline, and error states present
+ */
 
-export const LoginPage: React.FC = () => {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Logo } from "@/components/kavach/Logo";
+import {
+  ShieldGlyph,
+  CheckGlyph,
+  AlertGlyph,
+  LockGlyph,
+} from "@/components/kavach/Glyphs";
+import { useAuth } from "@/auth/AuthContext";
+
+const LoginPage: React.FC = () => {
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { user, signInWithGoogle, isLoading } = useAuth();
+  const [error, setError] = useState<string | null>(null);
+  const [linking, setLinking] = useState(false);
+  const isOffline = !navigator.onLine;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    setIsLoading(true);
-
+  async function handleLinkGoogle() {
+    setError(null);
+    setLinking(true);
     try {
-      await login(email, password);
-      navigate('/dashboard');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Login failed');
+      await signInWithGoogle();
+      navigate("/progress");
+    } catch (e) {
+      setError(
+        e instanceof Error
+          ? e.message
+          : "Could not link account. Try again."
+      );
     } finally {
-      setIsLoading(false);
+      setLinking(false);
     }
-  };
+  }
+
+  // If already linked, redirect
+  if (!isLoading && user && !user.isAnonymous) {
+    navigate("/progress");
+    return null;
+  }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-emerald-900 to-slate-900 p-4">
-      <Card className="w-full max-w-md bg-slate-800 border-emerald-500/20">
-        <CardHeader className="text-center">
-          <div className="mb-4 flex justify-center">
-            <div className="p-3 bg-emerald-500/10 rounded-xl border border-emerald-500/20 shadow-[0_0_15px_rgba(16,185,129,0.1)]">
-              <Shield className="w-10 h-10 text-emerald-500" />
-            </div>
+    <div
+      className="min-h-screen flex items-center justify-center px-6"
+      style={{ backgroundColor: "var(--ink-0)", color: "var(--text-1)" }}
+    >
+      {/* ── OFFLINE BANNER ── */}
+      {isOffline && (
+        <div
+          className="fixed top-0 left-0 right-0 px-4 py-2 font-mono text-xs uppercase tracking-widest text-center z-50"
+          style={{ backgroundColor: "var(--threat-high)", color: "var(--ink-0)" }}
+        >
+          OFFLINE — Account linking unavailable.
+        </div>
+      )}
+
+      <div className="w-full max-w-sm space-y-8">
+        {/* Logo */}
+        <div className="flex justify-center">
+          <Logo variant="lockup" size={40} showSubtitle />
+        </div>
+
+        {/* Card */}
+        <div
+          className="rounded-card border p-8 space-y-6"
+          style={{
+            backgroundColor: "var(--ink-1)",
+            borderColor: "var(--line)",
+          }}
+        >
+          <div className="space-y-1">
+            <h1 className="text-base font-semibold" style={{ color: "var(--text-1)" }}>
+              Link Your Account
+            </h1>
+            <p className="text-xs" style={{ color: "var(--text-2)" }}>
+              Kavach starts with a local anonymous session. Link a Google account
+              to back up your rank, XP, and progress across devices.
+            </p>
           </div>
-          <CardTitle className="text-2xl text-emerald-400">Kavach AI</CardTitle>
-          <CardDescription className="text-slate-400">
-            Learn to detect and defend against cyber threats
-          </CardDescription>
-        </CardHeader>
 
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {error && (
-              <div className="flex items-center gap-2 p-3 bg-red-900/20 border border-red-500/30 rounded text-red-300">
-                <AlertCircle size={16} />
-                <span>{error}</span>
-              </div>
-            )}
-
-            <div>
-              <label className="block text-sm text-slate-300 mb-1">Email</label>
-              <Input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="your@email.com"
-                className="bg-slate-700 border-slate-600 text-white"
-                required
-              />
+          {/* Current session info */}
+          <div
+            className="rounded-control border px-4 py-3 space-y-1"
+            style={{ borderColor: "var(--line)", backgroundColor: "var(--ink-2)" }}
+          >
+            <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--text-3)" }}>
+              Current Session
+            </p>
+            <div className="flex items-center gap-2">
+              <LockGlyph size={14} />
+              <span className="text-sm" style={{ color: "var(--text-1)" }}>
+                {user?.name ?? "Anonymous Defender"}
+              </span>
             </div>
+            <p className="font-mono text-xs" style={{ color: "var(--text-3)" }}>
+              Local only &mdash; XP and rank not synced
+            </p>
+          </div>
 
-            <div>
-              <label className="block text-sm text-slate-300 mb-1">Password</label>
-              <Input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="bg-slate-700 border-slate-600 text-white"
-                required
-              />
-            </div>
-
-            <Button
-              type="submit"
-              disabled={isLoading}
-              className="w-full bg-emerald-600 hover:bg-emerald-700"
+          {/* Error state */}
+          {error && (
+            <div
+              className="rounded-control border px-4 py-3 flex items-start gap-2 text-xs"
+              style={{
+                borderColor: "var(--threat-high)",
+                backgroundColor: "color-mix(in srgb, var(--threat-high) 10%, transparent)",
+                color: "var(--threat-high)",
+              }}
+              role="alert"
             >
-              {isLoading ? 'Logging in...' : 'Login'}
-            </Button>
-          </form>
+              <AlertGlyph size={14} className="mt-0.5 shrink-0" />
+              {error}
+            </div>
+          )}
 
-          <div className="mt-6 text-center text-sm text-slate-400">
-            Don't have an account?{' '}
-            <Link to="/signup" className="text-emerald-400 hover:underline">
-              Sign up
-            </Link>
-          </div>
-        </CardContent>
-      </Card>
+          {/* Link Google button */}
+          <button
+            onClick={handleLinkGoogle}
+            disabled={linking || isOffline || isLoading}
+            className="w-full flex items-center justify-center gap-3 px-4 py-3 rounded-control border font-mono text-sm uppercase tracking-wide transition-colors"
+            style={{
+              borderColor: "var(--signal)",
+              backgroundColor: "color-mix(in srgb, var(--signal) 12%, transparent)",
+              color: "var(--signal)",
+              opacity: (linking || isOffline || isLoading) ? 0.5 : 1,
+              cursor: (linking || isOffline || isLoading) ? "not-allowed" : "pointer",
+            }}
+            aria-busy={linking}
+          >
+            <ShieldGlyph size={16} />
+            {linking ? "Linking…" : isOffline ? "Offline" : "Link with Google"}
+          </button>
+
+          {/* Skip */}
+          <button
+            onClick={() => navigate("/")}
+            className="w-full text-center text-xs font-mono uppercase tracking-wide"
+            style={{ color: "var(--text-3)" }}
+          >
+            Continue without linking
+          </button>
+        </div>
+
+        {/* Privacy note */}
+        <p className="text-center text-xs" style={{ color: "var(--text-3)" }}>
+          Linking stores only your rank, XP, and achievement metadata in Firebase.
+          No scan text ever leaves your device.
+        </p>
+      </div>
     </div>
   );
 };
+
 export default LoginPage;
