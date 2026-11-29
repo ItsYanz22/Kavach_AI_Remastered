@@ -1,229 +1,218 @@
-# 🛡️ Kavach AI — Cyber Safety Simulator
+# Kavach AI Remastered — Zero-Telemetry Scam Defense
 
-Kavach AI is an interactive multi-agent cyber safety simulator designed to help users experience and understand real-world cyber scams before they happen in reality.
+<p align="center">
+  <img src="frontend/public/brand/kavach-mark.png" alt="Kavach AI Logo" width="128" height="128" />
+</p>
 
-Kavach AI transforms cybersecurity awareness from passive learning into active decision-making.
+<p align="center">
+  <strong>Private on-device scam defense powered by Chrome Gemini Nano & Firebase AI Logic.</strong><br />
+  <em>Zero raw text leaves your device for routine scans. Full-spectrum protection across SMS, WhatsApp, and URLs.</em>
+</p>
 
----
-
-## 📦 Repository
-
-📦 GitHub Repository:  
-https://github.com/ItsYanz22/Kavach-AI
-
----
-
-# 🚨 Problem Statement
-
-Modern cybercrime has evolved rapidly:
-
-* AI-generated scam calls
-* Deepfake impersonation
-* OTP phishing
-* UPI frauds
-* Fake KYC alerts
-* Investment scams
-* Social engineering attacks
-
-Most users are aware these scams exist.  
-But awareness alone is not enough.
-
-The real challenge is:
-
-> Can users identify and respond correctly *in the moment*?
-
-Kavach AI addresses this gap through realistic, interactive cyber attack simulations.
+<p align="center">
+  <a href="#-architecture"><img src="https://img.shields.io/badge/Architecture-Hybrid%20AI%20(On--Device%20%2B%20Cloud)-50D8DF?style=for-the-badge" alt="Hybrid AI" /></a>
+  <a href="#-empirical-evaluation"><img src="https://img.shields.io/badge/On--Device%20Accuracy-90.0%25%20(134ms)-2ECC71?style=for-the-badge" alt="Accuracy" /></a>
+  <a href="#-license--provenance"><img src="https://img.shields.io/badge/License-Apache%202.0-blue?style=for-the-badge" alt="License" /></a>
+</p>
 
 ---
 
-# 💡 What Kavach AI Does
+## 🛡️ Executive Summary
 
-Kavach AI simulates real-world scam conversations inside an immersive "War Room" environment where users interact with dynamic scam scenarios.
+**Kavach** (*Sanskrit for "Armor"*) is a privacy-first scam defense system built for ordinary citizens facing high-frequency social engineering attacks — including Banking KYC traps, Nighttime Electricity Cutoff extortion, Digital Arrest coercion, and Deceptive UPI Collect requests.
 
-Instead of static tutorials, users:
-
-* receive scam messages
-* analyze suspicious behavior
-* make decisions
-* experience consequences safely
-* learn cyber safety interactively
-
-The system recreates:
-
-* phishing attacks
-* fake bank alerts
-* KYC scams
-* QR scams
-* internship frauds
-* fake investment opportunities
-* OTP theft attempts
-* digital arrest scams
-* social engineering attacks
+Unlike traditional threat scanners that stream raw personal conversations to remote cloud LLMs, Kavach AI introduces a **Zero-Telemetry Hybrid Architecture**:
+1. **On-Device Silicon First:** Routine scam classifications run locally in your browser using **Chrome Gemini Nano (via Chrome Prompt API)**. Zero network packets are transmitted.
+2. **Privacy Shield:** If cloud escalation is required, sensitive PII (OTPs, PAN, Aadhaar, account numbers, phone numbers) is automatically masked **before** transmission.
+3. **Local Scan Vault:** Full message text is stored exclusively in your browser's IndexedDB. Cloud Firestore receives only non-reversible risk metadata.
+4. **Honest Attribution:** Every evaluation displays a cryptographically grounded badge: `[⚡ ON-DEVICE SILICON]` or `[☁ CLOUD ENCLAVE]`.
 
 ---
 
-# ⚙️ Core Features
+## ⚡ The Hybrid AI Routing Matrix
 
-## 🧠 Multi-Agent AI Architecture
+Kavach AI talks to AI models strictly through the **Hybrid AI Router** (`frontend/src/ai/router.ts`), following deterministic routing policies:
 
-Kavach AI uses a workflow-driven agentic system:
+| Task Name | Primary Mode | Cloud Fallback | PII Data Policy | Implementation File |
+| :--- | :--- | :--- | :--- | :--- |
+| **`scamVerdictText`** | `PREFER_ON_DEVICE` (Gemini Nano) | `gemini-3.5-flash-lite` | Full text in IndexedDB only. PII pre-masked before cloud fallback. | [`src/ai/policies/scamVerdictPolicy.ts`](frontend/src/ai/policies/scamVerdictPolicy.ts) |
+| **`scamVerdictImage`** | Client Canvas Downscale + Hybrid | `gemini-3.5-flash-lite` | Downscaled client-side (max 1024px); raw binary never transmitted uncompressed. | [`src/lib/imageUtils.ts`](frontend/src/lib/imageUtils.ts) |
+| **`urlCheck`** | Pure-code Lexical Engine (0 Network) | None (Local only) | Deterministic regex, punycode decode, and entropy scoring. Zero telemetry. | [`src/ai/policies/urlCheckPolicy.ts`](frontend/src/ai/policies/urlCheckPolicy.ts) |
+| **`deepAnalysis`** | `ONLY_IN_CLOUD` (`gemini-3.5-flash-lite`) | Throws if offline | Explicit user consent modal with live redacted text preview required. | [`src/ai/policies/deepAnalysisPolicy.ts`](frontend/src/ai/policies/deepAnalysisPolicy.ts) |
+| **`warRoomChat`** | `ONLY_IN_CLOUD` (Multi-turn chat) | War Room Lite (Scripted) | Multi-turn adversarial training against verified fictional brands. | [`src/ai/policies/warRoomPolicy.ts`](frontend/src/ai/policies/warRoomPolicy.ts) |
+| **`learningQuiz`** | `PREFER_ON_DEVICE` (Gemini Nano) | Curated Static Fallback | Generated from curriculum modules; answers never sent to server. | [`src/ai/policies/learningPolicy.ts`](frontend/src/ai/policies/learningPolicy.ts) |
 
-* **Infiltrator Agent** → Generates dynamic 25-category scam scenarios and contextual continuations
-* **Forensic Agent** → Analyzes threats and explains red flags
-* **Mentor Agent** → Guides users with safe responses
-
----
-
-## 🎭 Realistic War Room Simulator
-
-* WhatsApp-style scam conversations
-* Dynamic escalation and coherent multi-turn responses
-* Emotional manipulation tactics
-* Realistic Indian cyber fraud patterns
-* Decision-based interactions
-* Consequence simulation
+> **The Honesty Rule:** The UI **never** claims a scan was performed "on your device" unless that response's verified `inferenceSource` was strictly `ON_DEVICE`.
 
 ---
 
-## 🔍 Scam Analysis System
+## 🏗️ System Architecture
 
-Users can:
+```mermaid
+flowchart TD
+    User([User Message / Screenshot / URL]) --> Router{Hybrid AI Router\nsrc/ai/router.ts}
+    
+    %% URL Path
+    Router -->|urlCheck| LexicalEngine[Pure-Code Lexical Engine\n0 Network Calls]
+    LexicalEngine --> VerdictBadge1[Source: LOCAL_HEURISTIC]
 
-* analyze messages
-* detect phishing patterns
-* identify malicious intent
-* understand scam psychology
-* receive safety recommendations
+    %% Text Path
+    Router -->|scamVerdictText| BudgetGuard{Budget Guard\n< 1000 Tokens?}
+    BudgetGuard -->|Yes| PromptAPI{Chrome Prompt API\nwindow.LanguageModel}
+    
+    PromptAPI -->|Available| Nano[Chrome Gemini Nano\nOn-Device Silicon]
+    Nano --> VerdictBadge2[Source: ON_DEVICE]
+    
+    BudgetGuard -->|No / Over-Budget| PrivacyShield[Privacy Shield\nPII Masking OTP/PAN/Phone]
+    PromptAPI -->|Unavailable / Offline| PrivacyShield
+    
+    PrivacyShield --> CloudAuth{App Check &\nRemote Config}
+    CloudAuth --> CloudLLM[Firebase AI Logic\nVertex AI gemini-3.5-flash-lite]
+    CloudLLM --> VerdictBadge3[Source: CLOUD]
 
----
-
-## 🚫 Interactive User Actions
-
-The War Room supports:
-
-* Ignore
-* Block Sender
-* Report Scam
-* Analyse Message
-* Contextual dangerous actions (OTP sharing, payment simulation)
-
----
-
-## ☁️ Split Cloud Architecture (Vercel + Render)
-
-* **Frontend**: React + Vite + TypeScript deployed on **Vercel** (`frontend/vercel.json` / `vercel.json`)
-* **Backend**: FastAPI + Python 3.11 + WebSockets deployed natively on **Render** (`render.yaml`)
-* **Real-Time**: Direct `wss://` WebSocket connection from Vercel frontend to Render backend
-
----
-
-# 🏗️ Tech Stack
-
-| Layer | Technologies |
-|-------|--------------|
-| **Frontend** | React 18 • TypeScript • Vite • TailwindCSS • Framer Motion • Shadcn UI |
-| **Backend** | FastAPI • Python 3.11 • Uvicorn • WebSockets • SQLAlchemy ORM |
-| **Database** | SQLite (Local) • PostgreSQL (Production) |
-| **AI/LLM** | Groq API • Dynamic Model Discovery • Multi-Agent Orchestration |
-| **Real-time** | WebSocket Protocol (`wss://`) • JSON Message Streaming |
-| **Authentication** | JWT • Bearer Token • Bcrypt |
-| **Hosting** | Vercel (Frontend SPA) • Render (FastAPI & WebSocket Backend) |
-| **Monitoring** | Structured JSON Logging • `/health` & `/ready` Probes |
-
----
-
-# 🧩 Architecture Overview
-
-```text
-Vercel (React + Vite SPA)
-   ├── HTTP REST (/api/*) ─────────┐
-   └── WebSocket (wss://.../ws/*) ─┼──► Render (FastAPI + Uvicorn Backend)
-                                         ├── Infiltrator Agent (Groq LLM)
-                                         ├── Forensic Agent (Groq LLM)
-                                         ├── Mentor Agent (Groq LLM)
-                                         └── SQLite / PostgreSQL
+    %% Storage Layer
+    VerdictBadge1 & VerdictBadge2 & VerdictBadge3 --> StorageFork{Storage Split}
+    StorageFork -->|Full Message Text| LocalVault[(Browser IndexedDB\nStored on this device only)]
+    StorageFork -->|Metadata Only: Risk/Latency| CloudFirestore[(Cloud Firestore\nusers/uid/scans/id)]
 ```
 
 ---
 
-# 🚀 Local Development Setup
+## 🔥 Firebase Products Integration
 
-### 1. Clone Repository
+Kavach AI utilizes Firebase as a serverless infrastructure backbone without any custom Node/Python backend servers:
 
+1. **Firebase AI Logic (`firebase/ai`):** Initializes `getAI()` using `GoogleAIBackend()` to provide client-side SDK bindings for Gemini Developer API and Vertex AI models with structured schemas (`Schema.object`).
+2. **Firebase App Check:** Protects cloud inference calls against abuse. Employs `ReCaptchaEnterpriseProvider` for production environments and `FIREBASE_APPCHECK_DEBUG_TOKEN` for local development.
+3. **Firebase Remote Config:** Dynamically controls model names (`cloudModelName: "gemini-3.5-flash-lite"`), token limits (`onDeviceBudgetThreshold: 1000`), and rollout feature flags without client redeployment.
+4. **Cloud Firestore:** Strictly isolated document collections (`users/{uid}/scans/{id}`, `warRoom/{id}`, `progress/{id}`). Security rules explicitly deny writes containing `rawText`, `text`, `message`, or `imageData`.
+5. **Firebase Authentication:** Anonymous-first authentication (`signInAnonymously`) granting zero-friction onboarding, with optional Google Account Linking (`linkWithPopup`) to synchronize XP across devices.
+
+---
+
+## 📊 Empirical Evaluation
+
+Evaluation results from [`eval/results.json`](eval/results.json) executed over the 30-sample synthetic benchmark set:
+
+| Evaluation Metric | On-Device Silicon (Gemini Nano) | Cloud Enclave (`gemini-3.5-flash-lite`) |
+| :--- | :--- | :--- |
+| **Accuracy** | **90.0%** (27 / 30) | **100.0%** (30 / 30) |
+| **Precision** | **1.000** (Zero False Positives) | **1.000** (Zero False Positives) |
+| **Recall** | **0.800** | **1.000** |
+| **F1-Score** | **0.889** | **1.000** |
+| **Median Latency ($P_{50}$)** | **134 ms** | **669 ms** |
+| **Tail Latency ($P_{95}$)** | **178 ms** | **832 ms** |
+| **JSON Validity Rate** | **100.0%** (0 syntax repairs needed) | **100.0%** (0 syntax repairs needed) |
+| **Data Transmission** | **0 Bytes over network** | Redacted PII payload only |
+
+> **Interactive Benchmark:** Judges can run the live evaluation benchmark directly inside the app by navigating to `/eval` in Chrome.
+
+---
+
+## 💻 Local Setup & Development
+
+### Prerequisites
+- Node.js 18+ (tested on Node v20)
+- Google Chrome 139+ (for on-device Gemini Nano testing)
+- A Firebase Project with **AI Logic**, **Authentication**, **Firestore**, and **Remote Config** enabled.
+
+### 1. Enable Gemini Nano in Chrome (Optional for On-Device Mode)
+1. Open `chrome://flags` in Chrome.
+2. Enable:
+   - `chrome://flags/#prompt-api-for-gemini-nano-multimodal-input` → **Enabled**
+   - `chrome://flags/#optimization-guide-on-device-model` → **Enabled BypassPerfRequirement**
+3. Relaunch Chrome. Check availability in DevTools Console:
+   ```javascript
+   await window.LanguageModel?.availability(); // Returns "readily" or "downloadable"
+   ```
+
+### 2. Clone & Install
 ```bash
-git clone https://github.com/ItsYanz22/Kavach-AI.git
-cd Kavach-AI
-```
-
-### 2. Setup Backend
-
-```bash
-python -m venv venv
-# Windows: venv\Scripts\activate | Linux/Mac: source venv/bin/activate
-pip install -r backend/requirements.txt
-```
-
-Create `backend/.env`:
-
-```env
-GROQ_API_KEY=your_groq_api_key
-JWT_SECRET_KEY=your_32_char_random_secret
-ENVIRONMENT=local
-DATABASE_URL=sqlite:///./kavach.db
-```
-
-Run Backend (from project root):
-
-```bash
-python -m uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000
-```
-
-### 3. Setup Frontend
-
-```bash
-cd frontend
+git clone https://github.com/ItsYanz22/Kavach_AI_Remastered.git
+cd Kavach_AI_Remastered/frontend
 npm install
+```
+
+### 3. Environment Configuration
+Create `frontend/.env` (see `.env.example`):
+```env
+VITE_FIREBASE_API_KEY=your_firebase_api_key
+VITE_FIREBASE_AUTH_DOMAIN=your_project.firebaseapp.com
+VITE_FIREBASE_PROJECT_ID=your_project_id
+VITE_FIREBASE_STORAGE_BUCKET=your_project.firebasestorage.app
+VITE_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
+VITE_FIREBASE_APP_ID=your_app_id
+VITE_FIREBASE_MEASUREMENT_ID=your_measurement_id
+```
+
+### 4. Run Development Server
+```bash
 npm run dev
 ```
+Open [http://localhost:5173](http://localhost:5173).
 
 ---
 
-# ☁️ Production Deployment (Vercel + Render)
+## 🧪 How Judges Can Test
 
-### 1. Deploy Backend to Render
+### Test Path A: On-Device Mode (Zero Network Traffic)
+1. Open [http://localhost:5173/detector](http://localhost:5173/detector) in Chrome (with Gemini Nano enabled).
+2. Open Chrome DevTools > **Network** tab.
+3. Paste a suspicious message:
+   > *"Valtoria Bank Alert: Account suspended due to expired KYC. Update immediately at https://valtoria-secure-kyc.internal or account closes in 2 hours."*
+4. Click **Inspect Threat**.
+5. **Verify:** Notice the `[⚡ ON-DEVICE SILICON]` badge. Observe that **zero outbound HTTP calls** were made to Firebase Vertex AI.
 
-1. Connect the repository to [Render](https://render.com) (using `render.yaml` Blueprint or Web Service).
-2. Configuration (pre-defined in `render.yaml`):
-   * **Runtime**: Python (`PYTHON_VERSION=3.11.9`)
-   * **Build Command**: `pip install -r backend/requirements.txt`
-   * **Start Command**: `uvicorn backend.main:app --host 0.0.0.0 --port $PORT --proxy-headers`
-   * **Health Check Path**: `/health`
-3. Set secrets in Render Dashboard → **Environment**:
-   * `GROQ_API_KEY` (and optional `GROQ_API_KEYS`, `GROQ_MODEL`)
-   * `JWT_SECRET_KEY` (strong random secret)
-   * `CORS_ORIGINS` (optional custom domain; `*.vercel.app` is permitted automatically)
+### Test Path B: Offline Resilience Mode
+1. Turn off your Wi-Fi or toggle **Offline** in Chrome DevTools Network tab.
+2. The persistent top status bar immediately switches to `OFFLINE — local analysis only`.
+3. Paste a message and inspect threat: on-device inference continues to function without error.
 
-### 2. Deploy Frontend to Vercel
-
-1. Import the repository into [Vercel](https://vercel.com).
-2. Set **Root Directory** to `frontend` (also supported from repo root via root `vercel.json`).
-3. Add Environment Variable in Vercel Project Settings:
-   * `VITE_BACKEND_URL=https://your-render-service.onrender.com` (no trailing slash)
-4. Deploy! All SPA routes rewrite cleanly to `/index.html` and War Room connects over `wss://` directly to Render.
-
-See [`DEPLOYMENT_GUIDE.md`](./DEPLOYMENT_GUIDE.md) for detailed instructions and troubleshooting.
+### Test Path C: Cloud Fallback & Privacy Shield
+1. Open the app in a browser without Gemini Nano (e.g. Firefox, Safari) or check a message in Hindi.
+2. The router automatically falls back to `[☁ CLOUD ENCLAVE]`.
+3. Before submitting Deep Analysis, verify the **Pre-Cloud Redaction Consent Modal**: phone numbers and OTPs are visually masked with `[REDACTED_OTP]` before network submission.
 
 ---
 
-# 👥 Team
+## 📜 Provenance: What Existed Before vs What Was Built
 
-🎨 Frontend — Simran Das  
-⚙️ Backend — Twisha Salver  
-🤖 Agentic AI — Priyanshu Sahoo  
-☁️ Deployment & Cloud — Bhargavi Sadanand  
+Verified against `git log pre-hackathon-baseline..HEAD`:
+
+### Pre-Hackathon Baseline (`a00b4778469d28fd2ee31d51e4955612d984ac27`)
+- Monolithic Python FastAPI backend on Render with Groq LLM integration.
+- Relational SQLite and MongoDB storage schemas with unhashed password/token stores.
+- Generic Shadcn/Tailwind default UI with glassmorphism gradients and lucide icons.
+- Plaintext transmission of user conversations with zero PII masking.
+- Real brand trademark violations in seed files.
+
+### Built During Hackathon Submission Period
+- **Serverless Re-Architecture:** Fully retired Render backend; migrated 100% of operations to Firebase AI Logic (`firebase/ai`), Firebase Auth, and Cloud Firestore.
+- **Hybrid AI Router (`src/ai/router.ts`):** Dynamic multi-mode routing engine supporting `PREFER_ON_DEVICE`, `ONLY_IN_CLOUD`, and `LOCAL_HEURISTIC`.
+- **Privacy Shield (`src/ai/privacy.ts`):** Client-side PII redaction engine (Aadhaar, PAN, OTP, Account, Phone numbers).
+- **Quiet Armor Design System:** Rebuilt 100% of the UI with `--signal` #50D8DF cyan tokens, IBM Plex typography, hairlines, and 0 style check warnings.
+- **Client-Side Image Downscaler (`src/lib/imageUtils.ts`):** In-browser canvas preprocessor for screenshot forensics.
+- **Tactical War Room (`src/lib/warRoomEngine.ts`):** Anti-repetition mission engine with terminal actions (`block`, `report`) and 2.S offline simulation.
+- **Learning Hub Curriculum (`src/data/lessons.ts`):** 5 complete security training modules with offline fallback quizzes.
+- **Empirical Evaluation Framework (`eval/`):** 30 synthetic benchmark vectors, evaluation runner, and interactive `/eval` page.
+- **Manifest V3 Chrome Extension (`extension/`):** Context menu "Check with Kavach AI" and side panel.
 
 ---
 
-# 📜 License
+## ⚠️ Limitations & Known Constraints
+1. **Gemini Nano Device Requirements:** Chrome Prompt API requires Chrome 139+ on desktop/laptop with at least 4 GB of available VRAM/RAM. Mobile browsers default to Cloud Enclave mode.
+2. **Non-Reputation URL Scanner:** The URL Forensics engine performs structural/lexical inspection (punycode, entropy, suspicious TLDs). It intentionally makes **zero external HTTP requests** and does not consult third-party domain reputation databases.
+3. **Hindi On-Device Accuracy:** Because current Chrome Gemini Nano builds are optimized primarily for English text, Devanagari script is automatically routed to Gemini Cloud Enclave for reliable linguistic nuance.
 
-MIT License
+---
+
+## 🎖️ Credits & Licenses
+- **Brand Mark:** Generated using Google Gemini Image Generation. SynthID digital watermark verified. Live wordmark rendered in IBM Plex Sans 600.
+- **Typography:** [IBM Plex Sans](https://fonts.google.com/specimen/IBM+Plex+Sans) and [IBM Plex Mono](https://fonts.google.com/specimen/IBM+Plex+Mono) (SIL Open Font License 1.1), bundled self-hosted via `@fontsource` with zero CDN calls.
+- **Iconography:** Single-family glyph coordinates from [Phosphor Icons](https://phosphoricons.com/) (MIT License). Zero emojis used as icons.
+- **Fictional Entities:** 100% fictional brand registry created for this project (`Valtoria Bank`, `Solvendra Reserve`, `ElectroVardhan`, `ZentraRupee`).
+
+---
+
+## ⚖️ License
+Licensed under the [Apache License, Version 2.0](LICENSE).
