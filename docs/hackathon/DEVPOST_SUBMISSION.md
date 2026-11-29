@@ -101,7 +101,7 @@ firebase, firebase-ai-logic, gemini-nano, chrome-prompt-api, react, typescript, 
 
 ### 3. Hosted Application
 - **Live URL:**
-  `https://kavach-ai-remastered.web.app` *(or your Firebase Hosting / Vercel deployment URL)*
+  `https://kavach-ai-84cbf.web.app`
 
 ### 4. Hackathon Category
 - **Category:** `Web (Chrome)`
