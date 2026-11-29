@@ -22,6 +22,7 @@ import {
   CloudGlyph,
   AlertGlyph,
   InfoGlyph,
+  CheckGlyph,
 } from "@/components/kavach/Glyphs";
 
 interface NavItem {
