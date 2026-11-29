@@ -261,6 +261,17 @@ npm test -- --run
 
 ---
 
+## Author & Engineering Team
+
+**Kavach AI Remastered** was entirely designed, architected, and engineered solo by:
+
+- **Priyanshu Sahoo** ([@ItsYanz22](https://github.com/ItsYanz22))
+  - *Full-Stack Architecture, Chrome Prompt API On-Device Integration, Firebase AI Logic Systems, & Quiet Armor Design System*
+
+Submitted as a solo developer entry for the **Google #BuildHybridAI 2026 Hackathon** (Web / Chrome Platform Track).
+
+---
+
 ## Attributions & Licenses
 
 - **Visual Brand Mark:** Created with Google Gemini Image Generation. SynthID digital watermarking verified.
