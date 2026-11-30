@@ -51,10 +51,10 @@ if (typeof window !== "undefined" && isFirebaseConfigured) {
     window.location.hostname === "127.0.0.1";
 
   try {
-    if (isLocalhost || import.meta.env.DEV) {
+    const debugToken = import.meta.env.VITE_FIREBASE_APPCHECK_DEBUG_TOKEN;
+    if (isLocalhost || import.meta.env.DEV || debugToken) {
       // Fact F14: Enable debug token generation on localhost before initializeAppCheck
-      (self as any).FIREBASE_APPCHECK_DEBUG_TOKEN =
-        import.meta.env.VITE_FIREBASE_APPCHECK_DEBUG_TOKEN || true;
+      (self as any).FIREBASE_APPCHECK_DEBUG_TOKEN = debugToken || true;
 
       appCheck = initializeAppCheck(app, {
         provider: new ReCaptchaEnterpriseProvider(
@@ -62,7 +62,7 @@ if (typeof window !== "undefined" && isFirebaseConfigured) {
         ),
         isTokenAutoRefreshEnabled: true,
       });
-      console.info("[AppCheck] Initialized App Check with debug token enabled for localhost");
+      console.info("[AppCheck] Initialized App Check with debug token enabled");
     } else {
       // Production: ReCaptchaEnterpriseProvider using site key
       const siteKey = import.meta.env.VITE_FIREBASE_RECAPTCHA_SITE_KEY;

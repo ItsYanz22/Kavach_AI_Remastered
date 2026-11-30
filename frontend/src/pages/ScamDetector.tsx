@@ -148,7 +148,8 @@ export default function ScamDetector() {
       setShowConsentModal(false);
     } catch (err) {
       console.error("[ScamDetector] Deep analysis failed:", err);
-      alert(err instanceof Error ? err.message : "Deep analysis failed.");
+      setErrorMessage(err instanceof Error ? err.message : "Deep analysis failed.");
+      setShowConsentModal(false);
     } finally {
       setIsDeepAnalyzing(false);
     }
